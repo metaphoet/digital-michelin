@@ -19,15 +19,28 @@
       background: rgba(250, 249, 246, 0.92);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid #E7E5E4;
-      padding: 16px;
+      padding: 14px 16px;
     }
     .container { max-width: 576px; margin: 0 auto; }
-    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B45309; text-transform: uppercase; }
     h1 { font-size: 20px; font-weight: 800; margin-top: 2px; }
-    .star-box { text-align: right; }
-    .star-label { font-size: 11px; color: #78716C; }
-    .star-count { font-size: 14px; font-weight: 700; color: #D97706; margin-top: 2px; }
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .star-count { font-size: 13px; font-weight: 700; color: #D97706; }
+
+    /* 로그인 버튼 영역 */
+    .auth-row { display: flex; align-items: center; gap: 6px; }
+    .auth-btn {
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      border: 1px solid #D6D3D1; background: #FFFFFF; color: #44403C;
+      cursor: pointer; transition: 0.15s;
+    }
+    .auth-btn:hover { background: #F5F5F4; border-color: #A8A29E; }
+    .admin-badge {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA;
+    }
+    .user-name { font-size: 12px; color: #57534E; font-weight: 600; }
 
     /* 검색 및 정렬 영역 */
     .controls { padding: 14px 16px 4px; display: flex; gap: 8px; }
@@ -60,9 +73,14 @@
       display: flex; justify-content: space-between; gap: 14px; align-items: center;
     }
     .card-body { flex: 1; }
-    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
     .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #F5F5F4; color: #57534E; }
     .author { font-size: 12px; color: #A8A29E; }
+    .delete-btn {
+      font-size: 11px; font-weight: 600; color: #DC2626; background: #FEF2F2;
+      border: 1px solid #FECACA; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .delete-btn:hover { background: #FEE2E2; }
     .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
     .card-title a { color: inherit; text-decoration: none; }
     .card-title a:hover { text-decoration: underline; }
@@ -121,9 +139,11 @@
         <p class="eyebrow">Digital Three Star</p>
         <h1>디지털 쓰리스타</h1>
       </div>
-      <div class="star-box">
-        <p class="star-label">이번 달 남은 추천권</p>
-        <p id="remaining-stars" class="star-count">★ ★ ★ (3/3)</p>
+      <div class="header-right">
+        <div id="auth-area" class="auth-row">
+          <button onclick="loginWithGoogle()" class="auth-btn">Google 로그인</button>
+        </div>
+        <p id="remaining-stars" class="star-count">이번 달 ★ ★ ★ (3/3)</p>
       </div>
     </div>
   </header>
@@ -194,12 +214,14 @@
   <script>
     const SUPABASE_URL = 'https://ddggahofigbmcksqbmho.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5VqOv9F77nGzXY8aOXBZ1A_ipoUQibG';
+    const ADMIN_EMAIL = 'jcjoosuc980@gmail.com';
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let allItems = [];
     let currentCategory = '전체';
     let searchQuery = '';
     let currentSort = 'popular';
+    let currentUser = null;
 
     const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
     function getVotedIds() {
@@ -209,11 +231,42 @@
       const used = getVotedIds().length;
       const left = Math.max(0, 3 - used);
       const starsStr = '★ '.repeat(left) + '☆ '.repeat(3 - left);
-      document.getElementById('remaining-stars').textContent = `${starsStr.trim()} (${left}/3)`;
+      document.getElementById('remaining-stars').textContent = `이번 달 ${starsStr.trim()} (${left}/3)`;
     }
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.email === ADMIN_EMAIL;
+    }
+
+    // 구글 로그인 / 로그아웃
+    async function loginWithGoogle() {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) alert('로그인 오류: ' + error.message);
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+    }
+
+    function updateAuthUI() {
+      const authArea = document.getElementById('auth-area');
+      if (currentUser) {
+        const displayName = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+        authArea.innerHTML = `
+          ${isAdmin() ? '<span class="admin-badge">관리자</span>' : ''}
+          <span class="user-name">${escapeHtml(displayName)}</span>
+          <button onclick="logout()" class="auth-btn">로그아웃</button>
+        `;
+      } else {
+        authArea.innerHTML = `<button onclick="loginWithGoogle()" class="auth-btn">Google 로그인</button>`;
+      }
     }
 
     function updatePlaceholder() {
@@ -279,6 +332,7 @@
               <div class="meta">
                 <span class="badge">${escapeHtml(item.category)}</span>
                 <span class="author">by ${escapeHtml(item.curator_name || '익명 스카우터')}</span>
+                ${isAdmin() ? `<button onclick="deleteItem(${item.id})" class="delete-btn">삭제</button>` : ''}
               </div>
               <h3 class="card-title">
                 ${item.link_url
@@ -294,6 +348,22 @@
           </article>
         `;
       }).join('');
+    }
+
+    async function deleteItem(id) {
+      if (!isAdmin()) return;
+      if (!confirm('이 추천 글을 정말 삭제하시겠습니까?')) return;
+
+      const { error } = await db
+        .from('recommendations')
+        .delete()
+        .eq('id', id);
+
+      if (error) {
+        alert('삭제 중 오류가 발생했습니다: ' + error.message);
+        return;
+      }
+      loadItems();
     }
 
     function handleSearch(val) {
@@ -340,6 +410,10 @@
 
     function openModal() {
       updatePlaceholder();
+      const nameInput = document.getElementById('curator_name');
+      if (currentUser && !nameInput.value) {
+        nameInput.value = currentUser.user_metadata?.full_name || '';
+      }
       document.getElementById('modal').classList.add('open');
     }
     function closeModal() {
@@ -363,6 +437,13 @@
       e.target.reset();
       closeModal();
       loadItems();
+    });
+
+    // 로그인 상태 감지
+    db.auth.onAuthStateChange((event, session) => {
+      currentUser = session?.user || null;
+      updateAuthUI();
+      renderItems();
     });
 
     updateStarCounter();
