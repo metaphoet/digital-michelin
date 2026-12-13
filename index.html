@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>디지털 쓰리스타</title>
+  <title>디지털 쓰리스타 — 매달 3개의 별로 가려내는 진짜 디지털 보물</title>
+  <meta name="description" content="매달 3개의 별로 가려내는 진짜 디지털 보물. 유튜버, 투자 네프콘, 공구 셀러, 게임 큐레이션 랭킹." />
+  <meta property="og:title" content="디지털 쓰리스타" />
+  <meta property="og:description" content="매달 3개의 별로 가려내는 진짜 디지털 보물" />
+  <meta property="og:type" content="website" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -16,33 +20,34 @@
     }
     .container { max-width: 576px; margin: 0 auto; }
 
-    /* 상단 헤더 (다이어트 버전) */
+    /* 상단 헤더 */
     header {
       position: sticky; top: 0; z-index: 20;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid #E5E8EB;
-      padding: 14px 16px;
+      padding: 13px 16px;
     }
-    .header-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .brand { display: flex; flex-direction: column; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand { display: flex; flex-direction: column; min-width: 0; }
     .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #3182F6; text-transform: uppercase; }
-    h1 { font-size: 20px; font-weight: 800; color: #191F28; letter-spacing: -0.02em; }
+    h1 { font-size: 19px; font-weight: 800; color: #191F28; letter-spacing: -0.02em; line-height: 1.25; }
+    .tagline { font-size: 11.5px; font-weight: 600; color: #6B7684; margin-top: 2px; letter-spacing: -0.01em; }
 
-    .auth-row { display: flex; align-items: center; gap: 6px; }
+    .auth-row { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .auth-btn {
-      padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      padding: 7px 11px; border-radius: 10px; font-size: 12px; font-weight: 700;
       border: none; background: #F2F4F6; color: #333D4B;
-      cursor: pointer; transition: 0.15s;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
     }
     .auth-btn:hover { background: #E5E8EB; }
     .auth-btn.primary { background: #191F28; color: #FFFFFF; }
     .auth-btn.primary:hover { background: #333D4B; }
     .admin-badge {
-      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
+      font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 6px;
       background: #FFEBEE; color: #E53935;
     }
-    .user-name { font-size: 13px; color: #4E5968; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-name { font-size: 12px; color: #4E5968; font-weight: 700; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* 이번 달 남은 별 상태 바 */
     .star-banner-wrap { padding: 12px 16px 0; }
@@ -53,6 +58,56 @@
     }
     .star-banner-label { font-size: 13px; font-weight: 700; color: #4E5968; }
     .star-count { font-size: 14px; font-weight: 800; color: #F59E0B; letter-spacing: 0.04em; }
+    .star-login-hint {
+      font-size: 12px; font-weight: 700; color: #3182F6; background: #EBF4FF;
+      padding: 5px 10px; border-radius: 8px; border: none; cursor: pointer;
+    }
+
+    /* 실시간 원석 알림란 (급상승 + 신규 진입) */
+    .alert-section { padding: 10px 16px 0; display: none; }
+    .alert-section.show { display: block; }
+    .alert-card {
+      background: #FFFFFF; border-radius: 18px; padding: 14px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+    .alert-card-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .alert-card-title { font-size: 13px; font-weight: 800; color: #191F28; display: flex; align-items: center; gap: 5px; }
+    .alert-toggle-btn {
+      font-size: 12px; font-weight: 700; color: #6B7684; background: #F2F4F6;
+      border: none; padding: 4px 9px; border-radius: 8px; cursor: pointer;
+    }
+    .alert-toggle-btn:hover { background: #E5E8EB; }
+    .alert-rows { display: flex; flex-direction: column; gap: 8px; }
+    .alert-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: #F9FAFB;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .alert-row:hover { background: #F2F4F6; }
+    .alert-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .alert-tag {
+      font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 7px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .tag-rising { background: #FFF0F0; color: #E53935; }
+    .tag-new { background: #EBF4FF; color: #3182F6; }
+    .alert-item-title {
+      font-size: 13.5px; font-weight: 700; color: #191F28;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .alert-meta {
+      font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0;
+    }
+    .meta-rising { color: #E53935; }
+    .meta-new { color: #8B95A1; font-weight: 600; }
+
+    /* 펼쳐보기 영역 */
+    .alert-expanded { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid #F2F4F6; }
+    .alert-expanded.open { display: block; }
+    .alert-sub-head { font-size: 12px; font-weight: 800; color: #4E5968; margin: 8px 0 6px; }
+    .alert-sub-head:first-child { margin-top: 0; }
 
     /* 명예의 전당 (TOP 3) */
     .hof-section { padding: 16px 16px 4px; display: none; }
@@ -279,6 +334,7 @@
       <div class="brand">
         <span class="eyebrow">Digital Three Star</span>
         <h1>디지털 쓰리스타</h1>
+        <p class="tagline">매달 3개의 별로 가려내는 진짜 디지털 보물</p>
       </div>
       <div id="auth-area" class="auth-row">
         <button onclick="loginWithGoogle()" class="auth-btn primary">Google 로그인</button>
@@ -290,9 +346,23 @@
   <div class="container star-banner-wrap">
     <div class="star-banner">
       <span class="star-banner-label">이번 달 내 추천권</span>
-      <span id="remaining-stars" class="star-count">★ ★ ★ (3/3)</span>
+      <div id="remaining-stars-wrap">
+        <button onclick="loginWithGoogle()" class="star-login-hint">로그인하고 별 3개 받기</button>
+      </div>
     </div>
   </div>
+
+  <!-- 실시간 원석 알림란 (이번 주 급상승 + 신규 진입) -->
+  <section id="alert-section" class="container alert-section">
+    <div class="alert-card">
+      <div class="alert-card-head">
+        <span class="alert-card-title">🔔 실시간 원석 알림</span>
+        <button id="alert-toggle-btn" class="alert-toggle-btn" onclick="toggleAlerts()">더보기 ▾</button>
+      </div>
+      <div id="alert-summary" class="alert-rows"></div>
+      <div id="alert-expanded" class="alert-expanded"></div>
+    </div>
+  </section>
 
   <!-- 이번 달 명예의 전당 (TOP 3) -->
   <section id="hof-section" class="container hof-section">
@@ -427,12 +497,14 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let allItems = [];
     let allReviews = [];
+    let allVotes = [];
     let currentCategory = '전체';
     let searchQuery = '';
     let currentSort = 'popular';
     let currentUser = null;
     let editingId = null;
     let activeDetailId = null;
+    let alertsExpanded = false;
     let toastTimer = null;
 
     const CAT_META = {
@@ -442,12 +514,27 @@
       '게임': { icon: '🎮', cls: 'cat-게임' }
     };
 
+    function getCurrentMonthKST() {
+      const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      return kst.toISOString().slice(0, 7);
+    }
+
+    function timeAgo(isoStr) {
+      const diff = Math.max(0, Date.now() - new Date(isoStr).getTime());
+      const mins = Math.floor(diff / 60000);
+      if (mins < 1) return '방금 전';
+      if (mins < 60) return `${mins}분 전`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}시간 전`;
+      const days = Math.floor(hrs / 24);
+      return `${days}일 전`;
+    }
+
     function getCatBadgeHtml(cat) {
       const meta = CAT_META[cat] || { icon: '✨', cls: 'cat-default' };
       return `<span class="badge ${meta.cls}">${meta.icon} ${escapeHtml(cat)}</span>`;
     }
 
-    // 토스트 알림
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -456,7 +543,6 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    // 앱 전용 커스텀 확인 팝업
     function showConfirm({ icon = '⭐', title, desc, okText = '확인', danger = false }) {
       return new Promise(resolve => {
         const bg = document.getElementById('confirm-modal');
@@ -480,15 +566,24 @@
       });
     }
 
-    const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
-    function getVotedIds() {
-      return JSON.parse(localStorage.getItem(monthKey) || '[]');
+    function getMyVotedIds() {
+      if (!currentUser) return [];
+      const month = getCurrentMonthKST();
+      return allVotes
+        .filter(v => v.user_id === currentUser.id && v.vote_month === month)
+        .map(v => v.recommendation_id);
     }
+
     function updateStarCounter() {
-      const used = getVotedIds().length;
+      const wrap = document.getElementById('remaining-stars-wrap');
+      if (!currentUser) {
+        wrap.innerHTML = `<button onclick="loginWithGoogle()" class="star-login-hint">로그인하고 별 3개 받기</button>`;
+        return;
+      }
+      const used = getMyVotedIds().length;
       const left = Math.max(0, 3 - used);
       const starsStr = '★ '.repeat(left) + '☆ '.repeat(3 - left);
-      document.getElementById('remaining-stars').textContent = `${starsStr.trim()} (${left}/3)`;
+      wrap.innerHTML = `<span class="star-count">${starsStr.trim()} (${left}/3)</span>`;
     }
 
     function escapeHtml(str) {
@@ -544,9 +639,10 @@
     }
 
     async function loadItems() {
-      const [recRes, revRes] = await Promise.all([
+      const [recRes, revRes, voteRes] = await Promise.all([
         db.from('recommendations').select('*').order('created_at', { ascending: false }),
-        db.from('reviews').select('*').order('created_at', { ascending: true })
+        db.from('reviews').select('*').order('created_at', { ascending: true }),
+        db.from('star_votes').select('*')
       ]);
 
       if (recRes.error) {
@@ -556,12 +652,108 @@
       }
       allItems = recRes.data || [];
       allReviews = revRes.data || [];
+      allVotes = voteRes.data || [];
+
+      updateStarCounter();
+      renderAlerts();
       renderHallOfFame();
       renderItems();
       if (activeDetailId) renderDetailModal(activeDetailId);
     }
 
-    // 이번 달 명예의 전당 (TOP 3)
+    // 실시간 알림란 (이번 주 급상승 + 신규 진입)
+    function renderAlerts() {
+      const section = document.getElementById('alert-section');
+      const summary = document.getElementById('alert-summary');
+      const expanded = document.getElementById('alert-expanded');
+
+      if (allItems.length === 0) {
+        section.classList.remove('show');
+        return;
+      }
+
+      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const weeklyCounts = {};
+      allVotes.forEach(v => {
+        if (new Date(v.created_at).getTime() >= sevenDaysAgo) {
+          weeklyCounts[v.recommendation_id] = (weeklyCounts[v.recommendation_id] || 0) + 1;
+        }
+      });
+
+      let risingList = allItems
+        .map(item => ({ ...item, weeklyGain: weeklyCounts[item.id] || 0 }))
+        .filter(item => item.weeklyGain > 0)
+        .sort((a, b) => b.weeklyGain - a.weeklyGain || b.stars - a.stars)
+        .slice(0, 3);
+
+      const hasRealWeekly = risingList.length > 0;
+      if (!hasRealWeekly) {
+        risingList = [...allItems]
+          .sort((a, b) => b.stars - a.stars || new Date(b.created_at) - new Date(a.created_at))
+          .slice(0, 3)
+          .map(item => ({ ...item, weeklyGain: item.stars }));
+      }
+
+      const newestList = [...allItems]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .slice(0, 3);
+
+      const topRising = risingList[0];
+      const topNew = newestList[0];
+
+      summary.innerHTML = `
+        <div class="alert-row" onclick="openDetailModal(${topRising.id})">
+          <div class="alert-row-left">
+            <span class="alert-tag tag-rising">🔥 이번 주 급상승</span>
+            <span class="alert-item-title">${escapeHtml(topRising.title)}</span>
+          </div>
+          <span class="alert-meta meta-rising">${hasRealWeekly ? `최근 7일 +${topRising.weeklyGain}★` : `★ ${topRising.stars}`}</span>
+        </div>
+        <div class="alert-row" onclick="openDetailModal(${topNew.id})">
+          <div class="alert-row-left">
+            <span class="alert-tag tag-new">🆕 신규 진입</span>
+            <span class="alert-item-title">${escapeHtml(topNew.title)}</span>
+          </div>
+          <span class="alert-meta meta-new">${timeAgo(topNew.created_at)}</span>
+        </div>
+      `;
+
+      expanded.innerHTML = `
+        <p class="alert-sub-head">🔥 이번 주 급상승 TOP 3</p>
+        <div class="alert-rows" style="margin-bottom: 12px;">
+          ${risingList.map((item, i) => `
+            <div class="alert-row" onclick="openDetailModal(${item.id})">
+              <div class="alert-row-left">
+                <span class="alert-tag tag-rising">${i + 1}위</span>
+                <span class="alert-item-title">${escapeHtml(item.title)}</span>
+              </div>
+              <span class="alert-meta meta-rising">${hasRealWeekly ? `+${item.weeklyGain}★` : `★ ${item.stars}`}</span>
+            </div>
+          `).join('')}
+        </div>
+        <p class="alert-sub-head">🆕 신규 진입 TOP 3</p>
+        <div class="alert-rows">
+          ${newestList.map(item => `
+            <div class="alert-row" onclick="openDetailModal(${item.id})">
+              <div class="alert-row-left">
+                <span class="alert-tag tag-new">${escapeHtml(item.category)}</span>
+                <span class="alert-item-title">${escapeHtml(item.title)}</span>
+              </div>
+              <span class="alert-meta meta-new">${timeAgo(item.created_at)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      section.classList.add('show');
+    }
+
+    function toggleAlerts() {
+      alertsExpanded = !alertsExpanded;
+      document.getElementById('alert-expanded').classList.toggle('open', alertsExpanded);
+      document.getElementById('alert-toggle-btn').textContent = alertsExpanded ? '접기 ▴' : '더보기 ▾';
+    }
+
     function renderHallOfFame() {
       const section = document.getElementById('hof-section');
       const list = document.getElementById('hof-list');
@@ -589,7 +781,7 @@
 
     function renderItems() {
       const container = document.getElementById('list-container');
-      const votedIds = getVotedIds();
+      const votedIds = getMyVotedIds();
 
       let filtered = currentCategory === '전체'
         ? [...allItems]
@@ -648,7 +840,7 @@
               <p class="card-reason">${escapeHtml(item.reason)}</p>
               <span class="review-count">💬 한 줄 평 ${totalReviews}개 · 자세히 보기</span>
             </div>
-            <button onclick="giveStar(${item.id}, ${item.stars})" class="vote-btn ${isVoted ? 'voted' : ''}">
+            <button onclick="giveStar(${item.id})" class="vote-btn ${isVoted ? 'voted' : ''}">
               <span class="vote-star">${isVoted ? '★' : '☆'}</span>
               <span class="vote-num">${item.stars}</span>
             </button>
@@ -703,7 +895,7 @@
       const item = allItems.find(x => x.id === id);
       if (!item) return;
 
-      const votedIds = getVotedIds();
+      const votedIds = getMyVotedIds();
       const isVoted = votedIds.includes(item.id);
 
       const meta = CAT_META[item.category] || { icon: '✨', cls: 'cat-default' };
@@ -721,7 +913,7 @@
       }
 
       document.getElementById('detail-vote-wrap').innerHTML = `
-        <button onclick="giveStar(${item.id}, ${item.stars})" class="vote-btn ${isVoted ? 'voted' : ''}">
+        <button onclick="giveStar(${item.id})" class="vote-btn ${isVoted ? 'voted' : ''}">
           <span class="vote-star">${isVoted ? '★' : '☆'}</span>
           <span class="vote-num">${item.stars}</span>
         </button>
@@ -790,16 +982,28 @@
       loadItems();
     });
 
-    function openModal() {
+    async function requireLoginPrompt(actionLabel) {
+      const ok = await showConfirm({
+        icon: '🔐',
+        title: 'Google 로그인이 필요해요',
+        desc: `${actionLabel}\n계정별로 매달 3개의 별이 안전하게 기록됩니다.`,
+        okText: 'Google 로그인'
+      });
+      if (ok) loginWithGoogle();
+    }
+
+    async function openModal() {
+      if (!currentUser) {
+        await requireLoginPrompt('새로운 원석을 발굴하려면 로그인해 주세요.');
+        return;
+      }
       editingId = null;
       document.getElementById('rec-form').reset();
       document.getElementById('dup-box').classList.remove('show');
       document.getElementById('modal-title').textContent = '새로운 원석 추천';
       document.getElementById('submit-btn').textContent = '등록하기';
       updatePlaceholder();
-      if (currentUser) {
-        document.getElementById('curator_name').value = currentUser.user_metadata?.full_name || '';
-      }
+      document.getElementById('curator_name').value = currentUser.user_metadata?.full_name || '';
       document.getElementById('modal').classList.add('open');
     }
 
@@ -856,8 +1060,12 @@
       renderItems();
     }
 
-    async function giveStar(id, currentStars) {
-      const votedIds = getVotedIds();
+    async function giveStar(id) {
+      if (!currentUser) {
+        await requireLoginPrompt('소중한 별을 선물하려면 로그인해 주세요.');
+        return;
+      }
+      const votedIds = getMyVotedIds();
       if (votedIds.includes(id)) {
         showToast('이미 이번 달에 추천한 원석입니다.');
         return;
@@ -876,18 +1084,16 @@
       });
       if (!ok) return;
 
-      const { error } = await db
-        .from('recommendations')
-        .update({ stars: currentStars + 1 })
-        .eq('id', id);
-
-      if (!error) {
-        votedIds.push(id);
-        localStorage.setItem(monthKey, JSON.stringify(votedIds));
-        updateStarCounter();
-        showToast('⭐ 별을 선물했습니다!');
-        loadItems();
+      const { error } = await db.rpc('cast_star_vote', { p_rec_id: id });
+      if (error) {
+        if (error.message.includes('ALREADY_VOTED')) showToast('이미 이번 달에 추천한 원석입니다.');
+        else if (error.message.includes('LIMIT_REACHED')) showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
+        else showToast('별점 오류: ' + error.message);
+        return;
       }
+
+      showToast('⭐ 별을 선물했습니다!');
+      loadItems();
     }
 
     function filterCategory(cat) {
@@ -919,7 +1125,7 @@
         }
         showToast('수정이 완료되었습니다.');
       } else {
-        const votedIds = getVotedIds();
+        const votedIds = getMyVotedIds();
         if (votedIds.length >= 3) {
           showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
           return;
@@ -934,17 +1140,17 @@
         });
         if (!ok) return;
 
-        payload.user_id = currentUser ? currentUser.id : null;
-        const { data, error } = await db.from('recommendations').insert([payload]).select();
+        const { error } = await db.rpc('create_recommendation_with_star', {
+          p_category: payload.category,
+          p_title: payload.title,
+          p_link_url: payload.link_url,
+          p_reason: payload.reason,
+          p_curator_name: payload.curator_name
+        });
         if (error) {
-          showToast('등록 오류: ' + error.message);
+          if (error.message.includes('LIMIT_REACHED')) showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
+          else showToast('등록 오류: ' + error.message);
           return;
-        }
-
-        if (data && data[0]) {
-          votedIds.push(data[0].id);
-          localStorage.setItem(monthKey, JSON.stringify(votedIds));
-          updateStarCounter();
         }
         showToast('✨ 새로운 원석이 등록되었습니다!');
       }
@@ -957,11 +1163,11 @@
     db.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
+      updateStarCounter();
       renderItems();
       if (activeDetailId) renderDetailModal(activeDetailId);
     });
 
-    updateStarCounter();
     loadItems();
   </script>
 </body>
