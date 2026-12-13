@@ -6,183 +6,304 @@
   <title>디지털 쓰리스타</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      background-color: #FAF9F6;
-      color: #1C1917;
+      background-color: #F2F4F6;
+      color: #191F28;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
       min-height: 100vh;
-      padding-bottom: 100px;
-    }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(250, 249, 246, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid #E7E5E4;
-      padding: 14px 16px;
+      padding-bottom: 110px;
     }
     .container { max-width: 576px; margin: 0 auto; }
+
+    /* 상단 헤더 (다이어트 버전) */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid #E5E8EB;
+      padding: 14px 16px;
+    }
     .header-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B45309; text-transform: uppercase; }
-    h1 { font-size: 20px; font-weight: 800; margin-top: 2px; }
-    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .star-count { font-size: 13px; font-weight: 700; color: #D97706; }
+    .brand { display: flex; flex-direction: column; }
+    .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #3182F6; text-transform: uppercase; }
+    h1 { font-size: 20px; font-weight: 800; color: #191F28; letter-spacing: -0.02em; }
 
     .auth-row { display: flex; align-items: center; gap: 6px; }
     .auth-btn {
-      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      border: 1px solid #D6D3D1; background: #FFFFFF; color: #44403C;
+      padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      border: none; background: #F2F4F6; color: #333D4B;
       cursor: pointer; transition: 0.15s;
     }
-    .auth-btn:hover { background: #F5F5F4; border-color: #A8A29E; }
+    .auth-btn:hover { background: #E5E8EB; }
+    .auth-btn.primary { background: #191F28; color: #FFFFFF; }
+    .auth-btn.primary:hover { background: #333D4B; }
     .admin-badge {
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
-      background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA;
+      font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 6px;
+      background: #FFEBEE; color: #E53935;
     }
-    .user-name { font-size: 12px; color: #57534E; font-weight: 600; }
+    .user-name { font-size: 13px; color: #4E5968; font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    .controls { padding: 14px 16px 4px; display: flex; gap: 8px; }
-    .search-input {
-      flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid #E7E5E4;
-      background: #FFFFFF; font-size: 14px; outline: none;
+    /* 이번 달 남은 별 상태 바 */
+    .star-banner-wrap { padding: 12px 16px 0; }
+    .star-banner {
+      background: #FFFFFF; border-radius: 16px; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
     }
-    .search-input:focus { border-color: #D97706; }
+    .star-banner-label { font-size: 13px; font-weight: 700; color: #4E5968; }
+    .star-count { font-size: 14px; font-weight: 800; color: #F59E0B; letter-spacing: 0.04em; }
+
+    /* 명예의 전당 (TOP 3) */
+    .hof-section { padding: 16px 16px 4px; display: none; }
+    .hof-section.show { display: block; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .section-title { font-size: 15px; font-weight: 800; color: #191F28; display: flex; align-items: center; gap: 6px; }
+    .section-sub { font-size: 12px; color: #8B95A1; font-weight: 600; }
+    .hof-scroll {
+      display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .hof-scroll::-webkit-scrollbar { display: none; }
+    .hof-card {
+      min-width: 176px; max-width: 176px; background: #FFFFFF; border-radius: 18px;
+      padding: 14px; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      border: 1.5px solid transparent; transition: transform 0.15s, border-color 0.15s;
+    }
+    .hof-card:hover { transform: translateY(-2px); border-color: #E5E8EB; }
+    .hof-card.rank-1 { background: linear-gradient(145deg, #FFFFFF 60%, #FFFBEB 100%); border-color: #FDE68A; }
+    .hof-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .hof-medal { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+    .medal-1 { background: #FEF3C7; color: #B45309; }
+    .medal-2 { background: #F1F5F9; color: #475569; }
+    .medal-3 { background: #FFEDD5; color: #C2410C; }
+    .hof-stars { font-size: 13px; font-weight: 800; color: #F59E0B; }
+    .hof-title {
+      font-size: 14px; font-weight: 800; color: #191F28; margin-bottom: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hof-reason {
+      font-size: 12px; color: #6B7684; line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* 검색 & 정렬 */
+    .controls { padding: 12px 16px 4px; display: flex; gap: 8px; }
+    .search-input {
+      flex: 1; padding: 11px 14px; border-radius: 14px; border: 1px solid #E5E8EB;
+      background: #FFFFFF; font-size: 14px; color: #191F28; outline: none; transition: 0.15s;
+    }
+    .search-input:focus { border-color: #3182F6; box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.12); }
     .sort-select {
-      padding: 10px 12px; border-radius: 12px; border: 1px solid #E7E5E4;
-      background: #FFFFFF; font-size: 13px; font-weight: 600; color: #44403C;
+      padding: 11px 12px; border-radius: 14px; border: 1px solid #E5E8EB;
+      background: #FFFFFF; font-size: 13px; font-weight: 700; color: #333D4B;
       outline: none; cursor: pointer;
     }
 
-    nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 8px; }
+    /* 카테고리 탭 */
+    nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 8px; scrollbar-width: none; }
+    nav::-webkit-scrollbar { display: none; }
     .cat-btn {
-      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      border: 1px solid #E7E5E4; background: #FFFFFF; color: #44403C;
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      border: 1px solid #E5E8EB; background: #FFFFFF; color: #4E5968;
       cursor: pointer; white-space: nowrap; transition: 0.15s;
     }
-    .cat-btn.active { background: #1C1917; color: #FFFFFF; border-color: #1C1917; }
+    .cat-btn.active { background: #191F28; color: #FFFFFF; border-color: #191F28; }
 
-    main { padding: 10px 16px; display: flex; flex-direction: column; gap: 12px; }
-    .empty-msg { text-align: center; color: #A8A29E; padding: 48px 0; font-size: 14px; }
-    .error-msg { text-align: center; color: #DC2626; padding: 40px 0; font-size: 14px; }
+    /* 카테고리별 컬러 배지 */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
+    }
+    .cat-유튜버 { background: #FFF0F0; color: #E53935; }
+    .cat-투자네프콘 { background: #E8F5E9; color: #1B8A4B; }
+    .cat-공구셀러 { background: #FFF0F6; color: #D81B60; }
+    .cat-게임 { background: #F3E8FF; color: #7C3AED; }
+    .cat-default { background: #F2F4F6; color: #4E5968; }
+
+    /* 메인 리스트 카드 */
+    main { padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .empty-msg { text-align: center; color: #8B95A1; padding: 56px 0; font-size: 14px; font-weight: 600; }
+    .error-msg { text-align: center; color: #E53935; padding: 40px 0; font-size: 14px; }
 
     .card {
-      background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 16px;
-      padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      background: #FFFFFF; border-radius: 20px; padding: 18px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
       display: flex; justify-content: space-between; gap: 14px; align-items: center;
-      transition: border-color 0.15s;
+      transition: transform 0.15s, box-shadow 0.15s;
     }
-    .card:hover { border-color: #D6D3D1; }
-    .card-body { flex: 1; cursor: pointer; }
-    .meta { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
-    .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #F5F5F4; color: #57534E; }
-    .author { font-size: 12px; color: #A8A29E; }
+    .card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06); }
+    .card-body { flex: 1; cursor: pointer; min-width: 0; }
+    .meta { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .rank-pill { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 8px; }
+    .author { font-size: 12px; color: #8B95A1; font-weight: 500; }
     .edit-btn {
-      font-size: 11px; font-weight: 600; color: #44403C; background: #F5F5F4;
-      border: 1px solid #D6D3D1; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+      font-size: 11px; font-weight: 700; color: #4E5968; background: #F2F4F6;
+      border: none; padding: 3px 8px; border-radius: 6px; cursor: pointer;
     }
-    .edit-btn:hover { background: #E7E5E4; }
+    .edit-btn:hover { background: #E5E8EB; }
     .delete-btn {
-      font-size: 11px; font-weight: 600; color: #DC2626; background: #FEF2F2;
-      border: 1px solid #FECACA; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+      font-size: 11px; font-weight: 700; color: #E53935; background: #FFEBEE;
+      border: none; padding: 3px 8px; border-radius: 6px; cursor: pointer;
     }
-    .delete-btn:hover { background: #FEE2E2; }
-    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .delete-btn:hover { background: #FFCDD2; }
+    .card-title { font-size: 16px; font-weight: 800; color: #191F28; margin-bottom: 6px; letter-spacing: -0.01em; }
     .card-title a { color: inherit; text-decoration: none; }
-    .card-title a:hover { text-decoration: underline; }
-    .card-reason { font-size: 14px; color: #57534E; line-height: 1.5; }
+    .card-title a:hover { color: #3182F6; }
+    .card-reason { font-size: 14px; color: #4E5968; line-height: 1.5; }
     .review-count {
-      display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600;
-      color: #B45309; background: #FFFBEB; padding: 3px 9px; border-radius: 8px;
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 10px;
+      font-size: 12px; font-weight: 700; color: #3182F6; background: #EBF4FF;
+      padding: 4px 10px; border-radius: 8px;
     }
 
     .vote-btn {
-      width: 56px; height: 56px; border-radius: 14px; border: 1px solid #E7E5E4;
-      background: #FAFAF9; color: #57534E; cursor: pointer;
+      width: 58px; height: 60px; border-radius: 16px; border: 1.5px solid #E5E8EB;
+      background: #F9FAFB; color: #6B7684; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       transition: 0.15s; flex-shrink: 0;
     }
-    .vote-btn:hover { border-color: #F59E0B; }
-    .vote-btn.voted { background: #FFFBEB; border-color: #FCD34D; color: #D97706; }
-    .vote-star { font-size: 18px; line-height: 1; }
-    .vote-num { font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .vote-btn:hover { border-color: #F59E0B; background: #FFFBEB; }
+    .vote-btn.voted { background: #FFFBEB; border-color: #FBBF24; color: #D97706; }
+    .vote-star { font-size: 19px; line-height: 1; }
+    .vote-num { font-size: 13px; font-weight: 800; margin-top: 4px; }
 
-    .fab-wrap { position: fixed; bottom: 20px; left: 0; right: 0; padding: 0 16px; display: flex; justify-content: center; z-index: 20; }
+    /* 하단 플로팅 버튼 */
+    .fab-wrap { position: fixed; bottom: 20px; left: 0; right: 0; padding: 0 16px; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
     .fab {
-      width: 100%; max-width: 576px; background: #1C1917; color: #FFFFFF;
-      font-size: 15px; font-weight: 700; padding: 15px; border: none; border-radius: 16px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.15); cursor: pointer;
+      pointer-events: auto; width: 100%; max-width: 544px;
+      background: #3182F6; color: #FFFFFF; font-size: 15px; font-weight: 800;
+      padding: 16px; border: none; border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(49, 130, 246, 0.35); cursor: pointer; transition: 0.15s;
     }
-    .fab:hover { background: #292524; }
+    .fab:hover { background: #1B64DA; transform: translateY(-1px); }
 
+    /* 모달 공통 */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      position: fixed; inset: 0; background: rgba(25, 31, 40, 0.55);
+      backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30;
     }
     .modal-bg.open { display: flex; }
     .modal {
       background: #FFFFFF; width: 100%; max-width: 460px; max-height: 88vh;
-      overflow-y: auto; border-radius: 20px; padding: 24px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      overflow-y: auto; border-radius: 24px; padding: 24px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+      animation: popIn 0.18s ease-out;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .modal-head h2 { font-size: 18px; font-weight: 700; }
-    .close-btn { background: none; border: none; font-size: 24px; color: #A8A29E; cursor: pointer; }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: #57534E; margin-bottom: 5px; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-head h2 { font-size: 19px; font-weight: 800; color: #191F28; }
+    .close-btn {
+      width: 32px; height: 32px; border-radius: 50%; background: #F2F4F6;
+      border: none; font-size: 20px; color: #6B7684; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .close-btn:hover { background: #E5E8EB; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: #4E5968; margin-bottom: 6px; }
     .field input, .field select, .field textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid #E7E5E4; border-radius: 12px;
-      font-size: 14px; font-family: inherit; outline: none;
+      width: 100%; padding: 12px 14px; border: 1.5px solid #E5E8EB; border-radius: 14px;
+      font-size: 14px; font-family: inherit; color: #191F28; outline: none; background: #F9FAFB;
     }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: #D97706; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: #3182F6; background: #FFFFFF;
+    }
     .submit-btn {
-      width: 100%; background: #D97706; color: #FFFFFF; font-size: 15px; font-weight: 700;
-      padding: 12px; border: none; border-radius: 12px; cursor: pointer; margin-top: 6px;
+      width: 100%; background: #3182F6; color: #FFFFFF; font-size: 15px; font-weight: 800;
+      padding: 14px; border: none; border-radius: 14px; cursor: pointer; margin-top: 6px;
     }
-    .submit-btn:hover { background: #B45309; }
+    .submit-btn:hover { background: #1B64DA; }
 
+    /* 중복 감지 박스 */
     .dup-box {
-      display: none; margin-top: 8px; padding: 10px 12px; border-radius: 12px;
-      background: #FFFBEB; border: 1px solid #FCD34D; font-size: 12px; color: #92400E;
+      display: none; margin-top: 8px; padding: 12px; border-radius: 14px;
+      background: #FFFBEB; border: 1px solid #FDE68A; font-size: 12px; color: #92400E;
     }
     .dup-box.show { display: block; }
-    .dup-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .dup-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
     .dup-item-btn {
-      text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid #FDE68A;
-      background: #FFFFFF; color: #1C1917; font-size: 13px; font-weight: 600; cursor: pointer;
+      text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid #FDE68A;
+      background: #FFFFFF; color: #191F28; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .dup-item-btn:hover { background: #FEF3C7; }
 
-    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
-    .detail-link { display: inline-block; margin-top: 4px; font-size: 13px; color: #B45309; text-decoration: none; font-weight: 600; }
+    /* 상세 모달 */
+    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+    .detail-link { display: inline-block; margin-top: 6px; font-size: 13px; color: #3182F6; text-decoration: none; font-weight: 700; }
     .detail-link:hover { text-decoration: underline; }
-    .review-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
-    .review-item {
-      background: #FAF9F6; border: 1px solid #E7E5E4; border-radius: 12px; padding: 12px;
+    .review-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+    .review-item { background: #F9FAFB; border-radius: 14px; padding: 14px; }
+    .review-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .review-author { font-size: 13px; font-weight: 700; color: #333D4B; }
+    .first-badge { font-size: 10px; font-weight: 800; background: #EBF4FF; color: #3182F6; padding: 2px 6px; border-radius: 6px; margin-left: 6px; }
+    .review-text { font-size: 14px; color: #4E5968; line-height: 1.5; }
+    .divider { border: none; border-top: 1px solid #F2F4F6; margin: 18px 0; }
+
+    /* 앱 전용 커스텀 확인 팝업 */
+    .confirm-bg { z-index: 50; }
+    .confirm-modal { max-width: 340px; text-align: center; padding: 26px 22px 20px; }
+    .confirm-icon { font-size: 32px; margin-bottom: 10px; }
+    .confirm-title { font-size: 17px; font-weight: 800; color: #191F28; margin-bottom: 8px; }
+    .confirm-desc { font-size: 13.5px; color: #4E5968; line-height: 1.55; white-space: pre-line; margin-bottom: 20px; }
+    .confirm-actions { display: flex; gap: 8px; }
+    .confirm-cancel {
+      flex: 1; padding: 13px; border-radius: 14px; border: none;
+      background: #F2F4F6; color: #4E5968; font-size: 14px; font-weight: 700; cursor: pointer;
     }
-    .review-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .review-author { font-size: 12px; font-weight: 700; color: #44403C; }
-    .first-badge { font-size: 10px; background: #FEF3C7; color: #B45309; padding: 2px 6px; border-radius: 5px; margin-left: 4px; }
-    .review-text { font-size: 14px; color: #44403C; line-height: 1.5; }
-    .divider { border: none; border-top: 1px solid #E7E5E4; margin: 16px 0; }
+    .confirm-ok {
+      flex: 1; padding: 13px; border-radius: 14px; border: none;
+      background: #3182F6; color: #FFFFFF; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .confirm-ok.danger { background: #E53935; }
+
+    /* 토스트 알림 */
+    .toast {
+      position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: rgba(25, 31, 40, 0.92); color: #FFFFFF; padding: 12px 18px;
+      border-radius: 14px; font-size: 13px; font-weight: 700; z-index: 60;
+      opacity: 0; pointer-events: none; transition: 0.25s; white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
   <header>
     <div class="container header-inner">
-      <div>
-        <p class="eyebrow">Digital Three Star</p>
+      <div class="brand">
+        <span class="eyebrow">Digital Three Star</span>
         <h1>디지털 쓰리스타</h1>
       </div>
-      <div class="header-right">
-        <div id="auth-area" class="auth-row">
-          <button onclick="loginWithGoogle()" class="auth-btn">Google 로그인</button>
-        </div>
-        <p id="remaining-stars" class="star-count">이번 달 ★ ★ ★ (3/3)</p>
+      <div id="auth-area" class="auth-row">
+        <button onclick="loginWithGoogle()" class="auth-btn primary">Google 로그인</button>
       </div>
     </div>
   </header>
 
+  <!-- 이번 달 남은 별 상태 바 -->
+  <div class="container star-banner-wrap">
+    <div class="star-banner">
+      <span class="star-banner-label">이번 달 내 추천권</span>
+      <span id="remaining-stars" class="star-count">★ ★ ★ (3/3)</span>
+    </div>
+  </div>
+
+  <!-- 이번 달 명예의 전당 (TOP 3) -->
+  <section id="hof-section" class="container hof-section">
+    <div class="section-head">
+      <h2 class="section-title">🏆 이번 달 명예의 전당</h2>
+      <span class="section-sub">별점 TOP 3</span>
+    </div>
+    <div id="hof-list" class="hof-scroll"></div>
+  </section>
+
+  <!-- 검색 & 정렬 -->
   <div class="container controls">
     <input id="search-input" type="text" class="search-input" placeholder="이름, 추천 이유, 스카우터 검색..." oninput="handleSearch(this.value)" />
     <select id="sort-select" class="sort-select" onchange="handleSort(this.value)">
@@ -191,12 +312,13 @@
     </select>
   </div>
 
+  <!-- 카테고리 필터 -->
   <nav class="container">
     <button onclick="filterCategory('전체')" class="cat-btn active" data-cat="전체">전체</button>
-    <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">유튜버</button>
-    <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">투자 네프콘</button>
-    <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">공구 셀러</button>
-    <button onclick="filterCategory('게임')" class="cat-btn" data-cat="게임">게임</button>
+    <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">🎬 유튜버</button>
+    <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">📈 투자 네프콘</button>
+    <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">🛍️ 공구 셀러</button>
+    <button onclick="filterCategory('게임')" class="cat-btn" data-cat="게임">🎮 게임</button>
   </nav>
 
   <main id="list-container" class="container">
@@ -264,7 +386,7 @@
         <div id="detail-vote-wrap"></div>
       </div>
 
-      <p style="font-size: 13px; font-weight: 700; color: #57534E;">스카우터 한 줄 평</p>
+      <p style="font-size: 13px; font-weight: 800; color: #333D4B;">스카우터 한 줄 평</p>
       <div id="review-list" class="review-list"></div>
 
       <hr class="divider" />
@@ -281,6 +403,22 @@
     </div>
   </div>
 
+  <!-- 앱 전용 커스텀 확인 팝업 -->
+  <div id="confirm-modal" class="modal-bg confirm-bg">
+    <div class="modal confirm-modal">
+      <div id="confirm-icon" class="confirm-icon">⭐</div>
+      <h3 id="confirm-title" class="confirm-title">확인</h3>
+      <p id="confirm-desc" class="confirm-desc"></p>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" class="confirm-cancel">취소</button>
+        <button id="confirm-ok" class="confirm-ok">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast"></div>
+
   <script>
     const SUPABASE_URL = 'https://ddggahofigbmcksqbmho.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5VqOv9F77nGzXY8aOXBZ1A_ipoUQibG';
@@ -295,6 +433,52 @@
     let currentUser = null;
     let editingId = null;
     let activeDetailId = null;
+    let toastTimer = null;
+
+    const CAT_META = {
+      '유튜버': { icon: '🎬', cls: 'cat-유튜버' },
+      '투자 네프콘': { icon: '📈', cls: 'cat-투자네프콘' },
+      '공구 셀러': { icon: '🛍️', cls: 'cat-공구셀러' },
+      '게임': { icon: '🎮', cls: 'cat-게임' }
+    };
+
+    function getCatBadgeHtml(cat) {
+      const meta = CAT_META[cat] || { icon: '✨', cls: 'cat-default' };
+      return `<span class="badge ${meta.cls}">${meta.icon} ${escapeHtml(cat)}</span>`;
+    }
+
+    // 토스트 알림
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // 앱 전용 커스텀 확인 팝업
+    function showConfirm({ icon = '⭐', title, desc, okText = '확인', danger = false }) {
+      return new Promise(resolve => {
+        const bg = document.getElementById('confirm-modal');
+        document.getElementById('confirm-icon').textContent = icon;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-desc').textContent = desc;
+        const okBtn = document.getElementById('confirm-ok');
+        const cancelBtn = document.getElementById('confirm-cancel');
+        okBtn.textContent = okText;
+        okBtn.classList.toggle('danger', danger);
+
+        const cleanup = (val) => {
+          bg.classList.remove('open');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+        bg.classList.add('open');
+      });
+    }
 
     const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
     function getVotedIds() {
@@ -304,7 +488,7 @@
       const used = getVotedIds().length;
       const left = Math.max(0, 3 - used);
       const starsStr = '★ '.repeat(left) + '☆ '.repeat(3 - left);
-      document.getElementById('remaining-stars').textContent = `이번 달 ${starsStr.trim()} (${left}/3)`;
+      document.getElementById('remaining-stars').textContent = `${starsStr.trim()} (${left}/3)`;
     }
 
     function escapeHtml(str) {
@@ -325,11 +509,12 @@
         provider: 'google',
         options: { redirectTo: window.location.origin }
       });
-      if (error) alert('로그인 오류: ' + error.message);
+      if (error) showToast('로그인 오류: ' + error.message);
     }
 
     async function logout() {
       await db.auth.signOut();
+      showToast('로그아웃되었습니다.');
     }
 
     function updateAuthUI() {
@@ -342,7 +527,7 @@
           <button onclick="logout()" class="auth-btn">로그아웃</button>
         `;
       } else {
-        authArea.innerHTML = `<button onclick="loginWithGoogle()" class="auth-btn">Google 로그인</button>`;
+        authArea.innerHTML = `<button onclick="loginWithGoogle()" class="auth-btn primary">Google 로그인</button>`;
       }
     }
 
@@ -371,8 +556,35 @@
       }
       allItems = recRes.data || [];
       allReviews = revRes.data || [];
+      renderHallOfFame();
       renderItems();
       if (activeDetailId) renderDetailModal(activeDetailId);
+    }
+
+    // 이번 달 명예의 전당 (TOP 3)
+    function renderHallOfFame() {
+      const section = document.getElementById('hof-section');
+      const list = document.getElementById('hof-list');
+      if (allItems.length === 0) {
+        section.classList.remove('show');
+        return;
+      }
+      const top3 = [...allItems]
+        .sort((a, b) => b.stars - a.stars || new Date(b.created_at) - new Date(a.created_at))
+        .slice(0, 3);
+
+      const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
+      list.innerHTML = top3.map((item, idx) => `
+        <div class="hof-card rank-${idx + 1}" onclick="openDetailModal(${item.id})">
+          <div class="hof-top">
+            <span class="hof-medal medal-${idx + 1}">${medals[idx]}</span>
+            <span class="hof-stars">★ ${item.stars}</span>
+          </div>
+          <div class="hof-title">${escapeHtml(item.title)}</div>
+          <p class="hof-reason">${escapeHtml(item.reason)}</p>
+        </div>
+      `).join('');
+      section.classList.add('show');
     }
 
     function renderItems() {
@@ -403,17 +615,25 @@
         return;
       }
 
-      container.innerHTML = filtered.map(item => {
+      const rankMedals = [
+        '<span class="rank-pill medal-1">🥇 1위</span>',
+        '<span class="rank-pill medal-2">🥈 2위</span>',
+        '<span class="rank-pill medal-3">🥉 3위</span>'
+      ];
+
+      container.innerHTML = filtered.map((item, idx) => {
         const isVoted = votedIds.includes(item.id);
         const manageable = canManage(item);
         const extraReviews = allReviews.filter(r => r.recommendation_id === item.id).length;
         const totalReviews = 1 + extraReviews;
+        const showRank = currentSort === 'popular' && !searchQuery && idx < 3;
 
         return `
           <article class="card">
             <div class="card-body" onclick="openDetailModal(${item.id})">
               <div class="meta">
-                <span class="badge">${escapeHtml(item.category)}</span>
+                ${showRank ? rankMedals[idx] : ''}
+                ${getCatBadgeHtml(item.category)}
                 <span class="author">by ${escapeHtml(item.curator_name || '익명 스카우터')}</span>
                 ${manageable ? `
                   <button onclick="event.stopPropagation(); openEditModal(${item.id})" class="edit-btn">수정</button>
@@ -486,7 +706,11 @@
       const votedIds = getVotedIds();
       const isVoted = votedIds.includes(item.id);
 
-      document.getElementById('detail-badge').textContent = item.category;
+      const meta = CAT_META[item.category] || { icon: '✨', cls: 'cat-default' };
+      const badgeEl = document.getElementById('detail-badge');
+      badgeEl.className = `badge ${meta.cls}`;
+      badgeEl.textContent = `${meta.icon} ${item.category}`;
+
       document.getElementById('detail-title').textContent = item.title;
       const linkEl = document.getElementById('detail-link');
       if (item.link_url) {
@@ -530,12 +754,20 @@
     }
 
     async function deleteReview(reviewId) {
-      if (!confirm('이 한 줄 평을 삭제하시겠습니까?')) return;
+      const ok = await showConfirm({
+        icon: '🗑️',
+        title: '한 줄 평 삭제',
+        desc: '이 한 줄 평을 정말 삭제하시겠습니까?',
+        okText: '삭제',
+        danger: true
+      });
+      if (!ok) return;
       const { error } = await db.from('reviews').delete().eq('id', reviewId);
       if (error) {
-        alert('삭제 오류: ' + error.message);
+        showToast('삭제 오류: ' + error.message);
         return;
       }
+      showToast('한 줄 평이 삭제되었습니다.');
       loadItems();
     }
 
@@ -550,10 +782,11 @@
       };
       const { error } = await db.from('reviews').insert([payload]);
       if (error) {
-        alert('한 줄 평 등록 오류: ' + error.message);
+        showToast('등록 오류: ' + error.message);
         return;
       }
       document.getElementById('review-reason').value = '';
+      showToast('한 줄 평이 등록되었습니다!');
       loadItems();
     });
 
@@ -595,17 +828,21 @@
     async function deleteItem(id) {
       const item = allItems.find(x => x.id === id);
       if (!item || !canManage(item)) return;
-      if (!confirm('이 추천 글과 모든 한 줄 평을 삭제하시겠습니까?')) return;
+      const ok = await showConfirm({
+        icon: '🗑️',
+        title: '원석 삭제',
+        desc: '이 추천 글과 모든 한 줄 평을 삭제하시겠습니까?',
+        okText: '삭제',
+        danger: true
+      });
+      if (!ok) return;
 
-      const { error } = await db
-        .from('recommendations')
-        .delete()
-        .eq('id', id);
-
+      const { error } = await db.from('recommendations').delete().eq('id', id);
       if (error) {
-        alert('삭제 중 오류가 발생했습니다: ' + error.message);
+        showToast('삭제 오류: ' + error.message);
         return;
       }
+      showToast('삭제되었습니다.');
       loadItems();
     }
 
@@ -622,18 +859,22 @@
     async function giveStar(id, currentStars) {
       const votedIds = getVotedIds();
       if (votedIds.includes(id)) {
-        alert('이미 이번 달에 추천한 원석입니다.');
+        showToast('이미 이번 달에 추천한 원석입니다.');
         return;
       }
       if (votedIds.length >= 3) {
-        alert('이번 달 추천권(3회)을 모두 사용했습니다!');
+        showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
         return;
       }
 
       const left = 3 - votedIds.length;
-      if (!confirm(`이 원석에 소중한 별을 주시겠습니까?\n\n• 한 달에 딱 3개의 별만 줄 수 있습니다.\n• 사용 후 남은 별: ${left}개 → ${left - 1}개`)) {
-        return;
-      }
+      const ok = await showConfirm({
+        icon: '⭐',
+        title: '소중한 별을 주시겠습니까?',
+        desc: `한 달에 딱 3개의 별만 줄 수 있습니다.\n사용 후 남은 별: ${left}개 → ${left - 1}개`,
+        okText: '별 주기'
+      });
+      if (!ok) return;
 
       const { error } = await db
         .from('recommendations')
@@ -644,6 +885,7 @@
         votedIds.push(id);
         localStorage.setItem(monthKey, JSON.stringify(votedIds));
         updateStarCounter();
+        showToast('⭐ 별을 선물했습니다!');
         loadItems();
       }
     }
@@ -672,25 +914,30 @@
           .update(payload)
           .eq('id', editingId);
         if (error) {
-          alert('수정 중 오류가 발생했습니다: ' + error.message);
+          showToast('수정 오류: ' + error.message);
           return;
         }
+        showToast('수정이 완료되었습니다.');
       } else {
         const votedIds = getVotedIds();
         if (votedIds.length >= 3) {
-          alert('이번 달 추천권(3회)을 모두 사용했습니다!\n새로운 원석 발굴은 다음 달에 가능합니다.');
+          showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
           return;
         }
 
         const left = 3 - votedIds.length;
-        if (!confirm(`새로운 원석을 발굴하고 첫 번째 별을 주시겠습니까?\n\n• 한 달에 딱 3개의 별만 줄 수 있습니다.\n• 발굴 시 별 1개가 차감됩니다. (남은 별: ${left}개 → ${left - 1}개)`)) {
-          return;
-        }
+        const ok = await showConfirm({
+          icon: '✨',
+          title: '새로운 원석을 발굴할까요?',
+          desc: `한 달에 딱 3개의 별만 줄 수 있습니다.\n발굴 시 별 1개가 차감됩니다. (${left}개 → ${left - 1}개)`,
+          okText: '발굴하기'
+        });
+        if (!ok) return;
 
         payload.user_id = currentUser ? currentUser.id : null;
         const { data, error } = await db.from('recommendations').insert([payload]).select();
         if (error) {
-          alert('등록 중 오류가 발생했습니다: ' + error.message);
+          showToast('등록 오류: ' + error.message);
           return;
         }
 
@@ -699,6 +946,7 @@
           localStorage.setItem(monthKey, JSON.stringify(votedIds));
           updateStarCounter();
         }
+        showToast('✨ 새로운 원석이 등록되었습니다!');
       }
 
       e.target.reset();
