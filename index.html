@@ -555,19 +555,20 @@
       <label class="policy-check"><input id="consent-ack" type="checkbox"><span>만 14세 이상이며 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>에 동의하고 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>을 확인했습니다.</span></label>
       <button class="submit-btn" onclick="acceptTerms(this)">동의하고 계속하기</button>
       <button class="account-action" onclick="logout()">동의하지 않고 로그아웃</button>
-      <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴 요청</button>
+      <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴</button>
     </div>
   </div>
   <div id="account-modal" class="modal-bg"><div class="modal"><div class="modal-head"><h2>내 계정</h2><button class="close-btn" onclick="closePanel('account-modal')">&times;</button></div>
     <p id="account-status" class="small-note"></p><button class="account-action" onclick="logout()">로그아웃</button>
     <button id="admin-reports-button" class="account-action" hidden onclick="openReports()">신고 관리</button>
-    <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴 요청</button>
+    <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴</button>
   </div></div>
-  <div id="withdraw-modal" class="modal-bg" style="z-index:46"><div class="modal"><div class="modal-head"><h2>회원탈퇴 요청</h2><button class="close-btn" onclick="closePanel('withdraw-modal')">&times;</button></div>
-    <p class="small-note">본인 계정의 탈퇴를 요청합니다. 운영자가 계정과 개인 식별정보를 삭제하며, 익명화 가능한 추천 및 한 줄 평과 별점 집계는 유지될 수 있습니다. 삭제 완료 전에는 요청 처리 중으로 표시됩니다.</p>
+  <div id="withdraw-modal" class="modal-bg" style="z-index:46"><div class="modal"><div class="modal-head"><h2>회원탈퇴</h2><button class="close-btn" onclick="closePanel('withdraw-modal')">&times;</button></div>
+    <p class="small-note">탈퇴하면 계정과 개인별 기록이 삭제되고 자동으로 로그아웃됩니다. 작성한 콘텐츠를 유지하면 작성자 표시가 탈퇴한 회원으로 변경되며, 별점 집계는 유지됩니다. 콘텐츠 본문에 개인정보가 남아 있다면 삭제를 선택해 주세요. 이전에 게시물 삭제를 요청한 경우 그 선택이 유지됩니다. 오류 발생 시 탈퇴를 다시 시도할 수 있습니다.</p>
     <label class="policy-check"><input type="checkbox" id="withdraw-posts">내가 작성한 추천과 한 줄 평도 삭제해 주세요. (추천을 삭제하면 연결된 다른 회원의 평가도 삭제됩니다.)</label>
-    <label class="policy-check"><input type="checkbox" id="withdraw-ack">회원탈퇴 처리 시 계정 정보를 복구할 수 없음을 확인했습니다.</label>
-    <button class="account-action danger" onclick="submitWithdrawal(this)">탈퇴 요청 접수</button>
+    <label class="policy-check" id="withdraw-privacy-label"><input type="checkbox" id="withdraw-privacy">유지할 게시물의 본문과 링크에 개인을 식별할 수 있는 정보가 없음을 확인했습니다. 확인이 어렵다면 위 삭제 항목을 선택해 주세요.</label>
+    <label class="policy-check"><input type="checkbox" id="withdraw-ack">회원탈퇴 시 계정 정보를 복구할 수 없음을 확인했습니다.</label>
+    <button class="account-action danger" onclick="submitWithdrawal(this)">탈퇴하기</button>
     <p class="small-note">문의: <a href="mailto:jcjoosuc980@gmail.com">jcjoosuc980@gmail.com</a></p>
   </div></div>
   <div id="report-modal" class="modal-bg" style="z-index:40"><div class="modal"><div class="modal-head"><h2>콘텐츠 신고</h2><button class="close-btn" onclick="closePanel('report-modal')">&times;</button></div>
@@ -634,11 +635,42 @@
       document.getElementById('admin-reports-button').hidden=!accountState?.admin;
       openPanel('account-modal');
     }
-    function openWithdrawal(){if(!currentUser)return;closePanel('account-modal');document.getElementById('withdraw-ack').checked=false;document.getElementById('withdraw-posts').checked=false;openPanel('withdraw-modal');}
+    function openWithdrawal(){if(!currentUser)return;closePanel('account-modal');document.getElementById('withdraw-ack').checked=false;document.getElementById('withdraw-posts').checked=false;document.getElementById('withdraw-privacy').checked=false;closePanel('consent-modal');openPanel('withdraw-modal');}
     async function submitWithdrawal(btn){
+      if(!currentUser || btn.disabled)return;
+      if(accountState?.admin){showToast('관리자 계정은 운영자 변경 후 탈퇴할 수 있습니다.');return;}
       if(!document.getElementById('withdraw-ack').checked){showToast('탈퇴 안내를 확인해 주세요.');return;}
-      btn.disabled=true;
-      try{const {error}=await db.rpc('dts_request_withdrawal',{p_remove_posts:document.getElementById('withdraw-posts').checked});if(error)throw error;closePanel('withdraw-modal');closePanel('consent-modal');await refreshAccount();showToast('회원탈퇴 요청이 접수되었습니다.');}catch(e){showToast('요청 접수 실패. 문의 이메일을 이용해 주세요.');}finally{btn.disabled=false;}
+      const removePosts=document.getElementById('withdraw-posts').checked;
+      const noPersonalInfo=document.getElementById('withdraw-privacy').checked;
+      if(!removePosts&&!noPersonalInfo){showToast('게시물 개인정보 확인 또는 삭제를 선택해 주세요.');return;}
+      const uid=currentUser.id;
+      btn.disabled=true;btn.textContent='탈퇴 처리 중…';
+      try{
+        const {data:{session},error:sessionError}=await db.auth.getSession();
+        if(sessionError||!session||session.user.id!==uid)throw new Error('LOGIN_REQUIRED');
+        const res=await fetch(`${SUPABASE_URL}/functions/v1/dts-delete-account`,{
+          method:'POST',headers:{'Authorization':`Bearer ${session.access_token}`,'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
+          body:JSON.stringify({confirm:true,remove_posts:removePosts,confirm_no_personal_info:noPersonalInfo})
+        });
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok||data.ok!==true||data.code!=='DELETED')throw new Error(data.code||'RETRY_REQUIRED');
+        // Auth confirmed hard deletion. Clear the current browser session, even if its
+        // refresh token no longer exists. Avoid clearing a different user's session.
+        const {data:{session:after}}=await db.auth.getSession();
+        if(!after||after.user.id===uid){
+          try{await db.auth.signOut({scope:'local'});}catch{}
+          try{localStorage.removeItem('sb-ddggahofigbmcksqbmho-auth-token');}catch{}
+        }
+        closePanel('withdraw-modal');closePanel('consent-modal');
+        try{sessionStorage.setItem('dts-withdrawal-complete','1');}catch{}
+        window.location.replace(window.location.origin+'/');
+      }catch(e){
+        await refreshAccount().catch(()=>{});
+        // Keep the withdrawal dialog available if a provider/API step failed.
+        closePanel('consent-modal');
+        const messages={LOGIN_REQUIRED:'로그인 상태를 확인해 주세요.',OPERATOR_CONTACT_REQUIRED:'관리자 계정은 직접 탈퇴할 수 없습니다.',KAKAO_CONFIG_REQUIRED:'카카오 연결 해제 설정 확인이 필요합니다. 운영자에게 문의해 주세요.',KAKAO_UNLINK_FAILED:'카카오 연결 해제에 실패했습니다. 다시 시도하거나 문의해 주세요.',DATABASE_SETUP_REQUIRED:'탈퇴 기능 서버 설정이 필요합니다. 운영자에게 문의해 주세요.',ACCOUNT_DELETE_FAILED:'계정 삭제에 실패했습니다. 다시 시도하거나 문의해 주세요.'};
+        showToast(messages[e.message]||'탈퇴 완료를 확인하지 못했습니다. 다시 시도하거나 문의해 주세요.');
+      }finally{btn.disabled=false;btn.textContent='탈퇴하기';}
     }
     function openReport(kind,id){if(!allowedAction())return;reportTarget={kind,id:String(id)};document.getElementById('report-detail').value='';document.getElementById('report-reason').selectedIndex=0;openPanel('report-modal');}
     async function submitReport(btn){if(!reportTarget||!allowedAction())return;btn.disabled=true;try{const {error}=await db.rpc('dts_report',{p_kind:reportTarget.kind,p_id:reportTarget.id,p_reason:document.getElementById('report-reason').value,p_detail:document.getElementById('report-detail').value.trim()});if(error)throw error;closePanel('report-modal');showToast('신고가 접수되었습니다.');}catch(e){showToast('신고 접수 실패. 잠시 후 다시 시도해 주세요.');}finally{btn.disabled=false;}}
@@ -1335,6 +1367,7 @@
     });
 
     loadItems();
+    try{if(sessionStorage.getItem('dts-withdrawal-complete')==='1'){sessionStorage.removeItem('dts-withdrawal-complete');showToast('회원탈퇴가 완료되었습니다.');}}catch{}
   </script>
 </body>
 </html>
