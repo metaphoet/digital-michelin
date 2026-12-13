@@ -73,9 +73,14 @@
       display: flex; justify-content: space-between; gap: 14px; align-items: center;
     }
     .card-body { flex: 1; }
-    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+    .meta { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
     .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #F5F5F4; color: #57534E; }
     .author { font-size: 12px; color: #A8A29E; }
+    .edit-btn {
+      font-size: 11px; font-weight: 600; color: #44403C; background: #F5F5F4;
+      border: 1px solid #D6D3D1; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+    }
+    .edit-btn:hover { background: #E7E5E4; }
     .delete-btn {
       font-size: 11px; font-weight: 600; color: #DC2626; background: #FEF2F2;
       border: 1px solid #FECACA; padding: 2px 7px; border-radius: 6px; cursor: pointer;
@@ -177,7 +182,7 @@
   <div id="modal" class="modal-bg">
     <div class="modal">
       <div class="modal-head">
-        <h2>새로운 원석 추천</h2>
+        <h2 id="modal-title">새로운 원석 추천</h2>
         <button onclick="closeModal()" class="close-btn">&times;</button>
       </div>
       <form id="rec-form">
@@ -206,7 +211,7 @@
           <label>스카우터 닉네임 (선택)</label>
           <input id="curator_name" type="text" placeholder="익명 스카우터" />
         </div>
-        <button type="submit" class="submit-btn">등록하기</button>
+        <button id="submit-btn" type="submit" class="submit-btn">등록하기</button>
       </form>
     </div>
   </div>
@@ -222,6 +227,7 @@
     let searchQuery = '';
     let currentSort = 'popular';
     let currentUser = null;
+    let editingId = null;
 
     const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
     function getVotedIds() {
@@ -242,7 +248,11 @@
       return currentUser && currentUser.email === ADMIN_EMAIL;
     }
 
-    // 구글 로그인 / 로그아웃
+    function canManage(item) {
+      if (!currentUser) return false;
+      return isAdmin() || (item.user_id && item.user_id === currentUser.id);
+    }
+
     async function loginWithGoogle() {
       const { error } = await db.auth.signInWithOAuth({
         provider: 'google',
@@ -326,13 +336,17 @@
 
       container.innerHTML = filtered.map(item => {
         const isVoted = votedIds.includes(item.id);
+        const manageable = canManage(item);
         return `
           <article class="card">
             <div class="card-body">
               <div class="meta">
                 <span class="badge">${escapeHtml(item.category)}</span>
                 <span class="author">by ${escapeHtml(item.curator_name || '익명 스카우터')}</span>
-                ${isAdmin() ? `<button onclick="deleteItem(${item.id})" class="delete-btn">삭제</button>` : ''}
+                ${manageable ? `
+                  <button onclick="openEditModal(${item.id})" class="edit-btn">수정</button>
+                  <button onclick="deleteItem(${item.id})" class="delete-btn">삭제</button>
+                ` : ''}
               </div>
               <h3 class="card-title">
                 ${item.link_url
@@ -350,8 +364,42 @@
       }).join('');
     }
 
+    function openModal() {
+      editingId = null;
+      document.getElementById('rec-form').reset();
+      document.getElementById('modal-title').textContent = '새로운 원석 추천';
+      document.getElementById('submit-btn').textContent = '등록하기';
+      updatePlaceholder();
+      if (currentUser) {
+        document.getElementById('curator_name').value = currentUser.user_metadata?.full_name || '';
+      }
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+      const item = allItems.find(x => x.id === id);
+      if (!item || !canManage(item)) return;
+
+      editingId = id;
+      document.getElementById('modal-title').textContent = '원석 정보 수정';
+      document.getElementById('submit-btn').textContent = '수정 완료';
+      document.getElementById('category').value = item.category;
+      document.getElementById('title').value = item.title || '';
+      document.getElementById('link_url').value = item.link_url || '';
+      document.getElementById('reason').value = item.reason || '';
+      document.getElementById('curator_name').value = item.curator_name || '';
+      updatePlaceholder();
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      editingId = null;
+      document.getElementById('modal').classList.remove('open');
+    }
+
     async function deleteItem(id) {
-      if (!isAdmin()) return;
+      const item = allItems.find(x => x.id === id);
+      if (!item || !canManage(item)) return;
       if (!confirm('이 추천 글을 정말 삭제하시겠습니까?')) return;
 
       const { error } = await db
@@ -408,18 +456,6 @@
       renderItems();
     }
 
-    function openModal() {
-      updatePlaceholder();
-      const nameInput = document.getElementById('curator_name');
-      if (currentUser && !nameInput.value) {
-        nameInput.value = currentUser.user_metadata?.full_name || '';
-      }
-      document.getElementById('modal').classList.add('open');
-    }
-    function closeModal() {
-      document.getElementById('modal').classList.remove('open');
-    }
-
     document.getElementById('rec-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
@@ -429,9 +465,22 @@
         reason: document.getElementById('reason').value.trim(),
         curator_name: document.getElementById('curator_name').value.trim() || '익명 스카우터'
       };
-      const { error } = await db.from('recommendations').insert([payload]);
+
+      let error;
+      if (editingId) {
+        const res = await db
+          .from('recommendations')
+          .update(payload)
+          .eq('id', editingId);
+        error = res.error;
+      } else {
+        payload.user_id = currentUser ? currentUser.id : null;
+        const res = await db.from('recommendations').insert([payload]);
+        error = res.error;
+      }
+
       if (error) {
-        alert('등록 중 오류가 발생했습니다: ' + error.message);
+        alert('저장 중 오류가 발생했습니다: ' + error.message);
         return;
       }
       e.target.reset();
@@ -439,7 +488,6 @@
       loadItems();
     });
 
-    // 로그인 상태 감지
     db.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user || null;
       updateAuthUI();
