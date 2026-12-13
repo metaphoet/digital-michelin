@@ -140,7 +140,6 @@
     }
     .submit-btn:hover { background: #B45309; }
 
-    /* 중복 감지 박스 */
     .dup-box {
       display: none; margin-top: 8px; padding: 10px 12px; border-radius: 12px;
       background: #FFFBEB; border: 1px solid #FCD34D; font-size: 12px; color: #92400E;
@@ -153,7 +152,6 @@
     }
     .dup-item-btn:hover { background: #FEF3C7; }
 
-    /* 상세 모달 (한 줄 평 목록) */
     .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
     .detail-link { display: inline-block; margin-top: 4px; font-size: 13px; color: #B45309; text-decoration: none; font-weight: 600; }
     .detail-link:hover { text-decoration: underline; }
@@ -439,7 +437,6 @@
       }).join('');
     }
 
-    // 실시간 중복 감지
     function checkDuplicates(val) {
       const dupBox = document.getElementById('dup-box');
       const dupList = document.getElementById('dup-list');
@@ -473,7 +470,6 @@
       openDetailModal(id);
     }
 
-    // 상세 모달 열기/렌더링
     function openDetailModal(id) {
       activeDetailId = id;
       renderDetailModal(id);
@@ -634,6 +630,11 @@
         return;
       }
 
+      const left = 3 - votedIds.length;
+      if (!confirm(`이 원석에 소중한 별을 주시겠습니까?\n\n• 한 달에 딱 3개의 별만 줄 수 있습니다.\n• 사용 후 남은 별: ${left}개 → ${left - 1}개`)) {
+        return;
+      }
+
       const { error } = await db
         .from('recommendations')
         .update({ stars: currentStars + 1 })
@@ -665,23 +666,41 @@
         curator_name: document.getElementById('curator_name').value.trim() || '익명 스카우터'
       };
 
-      let error;
       if (editingId) {
-        const res = await db
+        const { error } = await db
           .from('recommendations')
           .update(payload)
           .eq('id', editingId);
-        error = res.error;
+        if (error) {
+          alert('수정 중 오류가 발생했습니다: ' + error.message);
+          return;
+        }
       } else {
+        const votedIds = getVotedIds();
+        if (votedIds.length >= 3) {
+          alert('이번 달 추천권(3회)을 모두 사용했습니다!\n새로운 원석 발굴은 다음 달에 가능합니다.');
+          return;
+        }
+
+        const left = 3 - votedIds.length;
+        if (!confirm(`새로운 원석을 발굴하고 첫 번째 별을 주시겠습니까?\n\n• 한 달에 딱 3개의 별만 줄 수 있습니다.\n• 발굴 시 별 1개가 차감됩니다. (남은 별: ${left}개 → ${left - 1}개)`)) {
+          return;
+        }
+
         payload.user_id = currentUser ? currentUser.id : null;
-        const res = await db.from('recommendations').insert([payload]);
-        error = res.error;
+        const { data, error } = await db.from('recommendations').insert([payload]).select();
+        if (error) {
+          alert('등록 중 오류가 발생했습니다: ' + error.message);
+          return;
+        }
+
+        if (data && data[0]) {
+          votedIds.push(data[0].id);
+          localStorage.setItem(monthKey, JSON.stringify(votedIds));
+          updateStarCounter();
+        }
       }
 
-      if (error) {
-        alert('저장 중 오류가 발생했습니다: ' + error.message);
-        return;
-      }
       e.target.reset();
       closeModal();
       loadItems();
