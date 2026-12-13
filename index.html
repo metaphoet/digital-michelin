@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>디지털 쓰리스타 — 매달 3개의 별로 가려내는 진짜 디지털 보물</title>
-  <meta name="description" content="매달 3개의 별로 가려내는 진짜 디지털 보물. 유튜버, 투자 네프콘, 공구 셀러, 게임 큐레이션 랭킹." />
+  <meta name="description" content="매달 3개의 별로 가려내는 진짜 디지털 보물. 유튜버, 투자 네프콘, 공구 셀러, 게임, 어플/앱 큐레이션 랭킹." />
   <meta property="og:title" content="디지털 쓰리스타" />
   <meta property="og:description" content="매달 3개의 별로 가려내는 진짜 디지털 보물" />
   <meta property="og:type" content="website" />
@@ -48,6 +48,17 @@
       background: #FFEBEE; color: #E53935;
     }
     .user-name { font-size: 12px; color: #4E5968; font-weight: 700; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* 로그인 선택 버튼 */
+    .provider-btn {
+      width: 100%; padding: 13px 16px; border-radius: 14px; font-size: 14px; font-weight: 800;
+      border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: 0.15s; margin-bottom: 10px;
+    }
+    .provider-btn.kakao { background: #FEE500; color: #191F28; }
+    .provider-btn.kakao:hover { background: #F5DC00; }
+    .provider-btn.google { background: #F2F4F6; color: #191F28; }
+    .provider-btn.google:hover { background: #E5E8EB; }
 
     /* 이번 달 남은 별 상태 바 */
     .star-banner-wrap { padding: 12px 16px 0; }
@@ -175,6 +186,7 @@
     .cat-투자네프콘 { background: #E8F5E9; color: #1B8A4B; }
     .cat-공구셀러 { background: #FFF0F6; color: #D81B60; }
     .cat-게임 { background: #F3E8FF; color: #7C3AED; }
+    .cat-어플앱 { background: #E0F2FE; color: #0284C7; }
     .cat-default { background: #F2F4F6; color: #4E5968; }
 
     /* 메인 리스트 카드 */
@@ -337,7 +349,7 @@
         <p class="tagline">매달 3개의 별로 가려내는 진짜 디지털 보물</p>
       </div>
       <div id="auth-area" class="auth-row">
-        <button onclick="loginWithGoogle()" class="auth-btn primary">Google 로그인</button>
+        <button onclick="openLoginModal()" class="auth-btn primary">로그인</button>
       </div>
     </div>
   </header>
@@ -347,7 +359,7 @@
     <div class="star-banner">
       <span class="star-banner-label">이번 달 내 추천권</span>
       <div id="remaining-stars-wrap">
-        <button onclick="loginWithGoogle()" class="star-login-hint">로그인하고 별 3개 받기</button>
+        <button onclick="openLoginModal()" class="star-login-hint">로그인하고 별 3개 받기</button>
       </div>
     </div>
   </div>
@@ -389,6 +401,7 @@
     <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">📈 투자 네프콘</button>
     <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">🛍️ 공구 셀러</button>
     <button onclick="filterCategory('게임')" class="cat-btn" data-cat="게임">🎮 게임</button>
+    <button onclick="filterCategory('어플/앱')" class="cat-btn" data-cat="어플/앱">📱 어플/앱</button>
   </nav>
 
   <main id="list-container" class="container">
@@ -397,6 +410,21 @@
 
   <div class="fab-wrap">
     <button onclick="openModal()" class="fab">+ 나만의 원석 추천하기</button>
+  </div>
+
+  <!-- 로그인 선택 모달 (카카오 / 구글) -->
+  <div id="login-modal" class="modal-bg">
+    <div class="modal" style="max-width: 360px;">
+      <div class="modal-head">
+        <h2>로그인하기</h2>
+        <button onclick="closeLoginModal()" class="close-btn">&times;</button>
+      </div>
+      <p style="font-size: 13px; color: #6B7684; margin-bottom: 18px; line-height: 1.5;">
+        매달 3개의 별과 발굴 기록이 계정에 안전하게 저장됩니다.
+      </p>
+      <button onclick="loginWithProvider('kakao')" class="provider-btn kakao">💬 카카오로 계속하기</button>
+      <button onclick="loginWithProvider('google')" class="provider-btn google">G Google로 계속하기</button>
+    </div>
   </div>
 
   <!-- 등록 / 수정 모달 -->
@@ -414,6 +442,7 @@
             <option value="투자 네프콘">투자 네프콘</option>
             <option value="공구 셀러">공구 셀러</option>
             <option value="게임">게임</option>
+            <option value="어플/앱">어플/앱</option>
           </select>
         </div>
         <div class="field">
@@ -511,7 +540,8 @@
       '유튜버': { icon: '🎬', cls: 'cat-유튜버' },
       '투자 네프콘': { icon: '📈', cls: 'cat-투자네프콘' },
       '공구 셀러': { icon: '🛍️', cls: 'cat-공구셀러' },
-      '게임': { icon: '🎮', cls: 'cat-게임' }
+      '게임': { icon: '🎮', cls: 'cat-게임' },
+      '어플/앱': { icon: '📱', cls: 'cat-어플앱' }
     };
 
     function getCurrentMonthKST() {
@@ -577,7 +607,7 @@
     function updateStarCounter() {
       const wrap = document.getElementById('remaining-stars-wrap');
       if (!currentUser) {
-        wrap.innerHTML = `<button onclick="loginWithGoogle()" class="star-login-hint">로그인하고 별 3개 받기</button>`;
+        wrap.innerHTML = `<button onclick="openLoginModal()" class="star-login-hint">로그인하고 별 3개 받기</button>`;
         return;
       }
       const used = getMyVotedIds().length;
@@ -591,7 +621,7 @@
     }
 
     function isAdmin() {
-      return currentUser && currentUser.email === ADMIN_EMAIL;
+      return currentUser && currentUser.email && currentUser.email === ADMIN_EMAIL;
     }
 
     function canManage(item) {
@@ -599,9 +629,18 @@
       return isAdmin() || (item.user_id && item.user_id === currentUser.id);
     }
 
-    async function loginWithGoogle() {
+    function openLoginModal() {
+      document.getElementById('login-modal').classList.add('open');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('login-modal').classList.remove('open');
+    }
+
+    async function loginWithProvider(provider) {
+      closeLoginModal();
       const { error } = await db.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: { redirectTo: window.location.origin }
       });
       if (error) showToast('로그인 오류: ' + error.message);
@@ -612,17 +651,27 @@
       showToast('로그아웃되었습니다.');
     }
 
+    function getUserDisplayName(user) {
+      if (!user) return '';
+      return (
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.user_metadata?.nickname ||
+        (user.email ? user.email.split('@')[0] : '스카우터')
+      );
+    }
+
     function updateAuthUI() {
       const authArea = document.getElementById('auth-area');
       if (currentUser) {
-        const displayName = currentUser.user_metadata?.full_name || currentUser.email.split('@')[0];
+        const displayName = getUserDisplayName(currentUser);
         authArea.innerHTML = `
           ${isAdmin() ? '<span class="admin-badge">관리자</span>' : ''}
           <span class="user-name">${escapeHtml(displayName)}</span>
           <button onclick="logout()" class="auth-btn">로그아웃</button>
         `;
       } else {
-        authArea.innerHTML = `<button onclick="loginWithGoogle()" class="auth-btn primary">Google 로그인</button>`;
+        authArea.innerHTML = `<button onclick="openLoginModal()" class="auth-btn primary">로그인</button>`;
       }
     }
 
@@ -633,7 +682,8 @@
         '유튜버': '예: 채널명 (주제)',
         '투자 네프콘': '예: 채널명 (미국주식, 반도체 등)',
         '공구 셀러': '예: @인스타계정명 (주방·살림, 뷰티 등)',
-        '게임': '예: 게임명 (스팀, 모바일 등)'
+        '게임': '예: 게임명 (스팀, 모바일 등)',
+        '어플/앱': '예: 앱 이름 (생산성, 가계부, AI 등)'
       };
       titleInput.placeholder = placeholders[cat] || '이름을 입력해 주세요';
     }
@@ -886,7 +936,7 @@
       activeDetailId = id;
       renderDetailModal(id);
       if (currentUser) {
-        document.getElementById('review-author').value = currentUser.user_metadata?.full_name || '';
+        document.getElementById('review-author').value = getUserDisplayName(currentUser);
       }
       document.getElementById('detail-modal').classList.add('open');
     }
@@ -985,11 +1035,11 @@
     async function requireLoginPrompt(actionLabel) {
       const ok = await showConfirm({
         icon: '🔐',
-        title: 'Google 로그인이 필요해요',
+        title: '로그인이 필요해요',
         desc: `${actionLabel}\n계정별로 매달 3개의 별이 안전하게 기록됩니다.`,
-        okText: 'Google 로그인'
+        okText: '로그인하러 가기'
       });
-      if (ok) loginWithGoogle();
+      if (ok) openLoginModal();
     }
 
     async function openModal() {
@@ -1003,7 +1053,7 @@
       document.getElementById('modal-title').textContent = '새로운 원석 추천';
       document.getElementById('submit-btn').textContent = '등록하기';
       updatePlaceholder();
-      document.getElementById('curator_name').value = currentUser.user_metadata?.full_name || '';
+      document.getElementById('curator_name').value = getUserDisplayName(currentUser);
       document.getElementById('modal').classList.add('open');
     }
 
