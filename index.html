@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>디지털 미쉐린 가이드</title>
+  <title>디지털 쓰리스타</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,7 +29,20 @@
     .star-label { font-size: 11px; color: #78716C; }
     .star-count { font-size: 14px; font-weight: 700; color: #D97706; margin-top: 2px; }
 
-    nav { display: flex; gap: 8px; overflow-x: auto; padding: 16px 16px 8px; }
+    /* 검색 및 정렬 영역 */
+    .controls { padding: 14px 16px 4px; display: flex; gap: 8px; }
+    .search-input {
+      flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid #E7E5E4;
+      background: #FFFFFF; font-size: 14px; outline: none;
+    }
+    .search-input:focus { border-color: #D97706; }
+    .sort-select {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid #E7E5E4;
+      background: #FFFFFF; font-size: 13px; font-weight: 600; color: #44403C;
+      outline: none; cursor: pointer;
+    }
+
+    nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 8px; }
     .cat-btn {
       padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
       border: 1px solid #E7E5E4; background: #FFFFFF; color: #44403C;
@@ -37,7 +50,7 @@
     }
     .cat-btn.active { background: #1C1917; color: #FFFFFF; border-color: #1C1917; }
 
-    main { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+    main { padding: 10px 16px; display: flex; flex-direction: column; gap: 12px; }
     .empty-msg { text-align: center; color: #A8A29E; padding: 48px 0; font-size: 14px; }
     .error-msg { text-align: center; color: #DC2626; padding: 40px 0; font-size: 14px; }
 
@@ -105,8 +118,8 @@
   <header>
     <div class="container header-inner">
       <div>
-        <p class="eyebrow">Digital Michelin Guide</p>
-        <h1>디지털 미쉐린 가이드</h1>
+        <p class="eyebrow">Digital Three Star</p>
+        <h1>디지털 쓰리스타</h1>
       </div>
       <div class="star-box">
         <p class="star-label">이번 달 남은 추천권</p>
@@ -115,11 +128,21 @@
     </div>
   </header>
 
+  <!-- 검색창 & 정렬 -->
+  <div class="container controls">
+    <input id="search-input" type="text" class="search-input" placeholder="이름, 추천 이유, 스카우터 검색..." oninput="handleSearch(this.value)" />
+    <select id="sort-select" class="sort-select" onchange="handleSort(this.value)">
+      <option value="popular">인기순</option>
+      <option value="latest">최신순</option>
+    </select>
+  </div>
+
+  <!-- 카테고리 필터 -->
   <nav class="container">
     <button onclick="filterCategory('전체')" class="cat-btn active" data-cat="전체">전체</button>
     <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">유튜버</button>
     <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">투자 네프콘</button>
-    <button onclick="filterCategory('인스타 공구')" class="cat-btn" data-cat="인스타 공구">인스타 공구</button>
+    <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">공구 셀러</button>
     <button onclick="filterCategory('게임')" class="cat-btn" data-cat="게임">게임</button>
   </nav>
 
@@ -140,16 +163,16 @@
       <form id="rec-form">
         <div class="field">
           <label>카테고리</label>
-          <select id="category" required>
+          <select id="category" required onchange="updatePlaceholder()">
             <option value="유튜버">유튜버</option>
             <option value="투자 네프콘">투자 네프콘</option>
-            <option value="인스타 공구">인스타 공구</option>
+            <option value="공구 셀러">공구 셀러</option>
             <option value="게임">게임</option>
           </select>
         </div>
         <div class="field">
-          <label>이름 (채널명, 게임명, 공구 제품명 등)</label>
-          <input id="title" type="text" required placeholder="예: 슈카월드, 발라트로 등" />
+          <label>이름</label>
+          <input id="title" type="text" required placeholder="예: 채널명 (주제)" />
         </div>
         <div class="field">
           <label>바로가기 링크 (선택)</label>
@@ -175,6 +198,8 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let allItems = [];
     let currentCategory = '전체';
+    let searchQuery = '';
+    let currentSort = 'popular';
 
     const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
     function getVotedIds() {
@@ -191,11 +216,22 @@
       return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
     }
 
+    function updatePlaceholder() {
+      const cat = document.getElementById('category').value;
+      const titleInput = document.getElementById('title');
+      const placeholders = {
+        '유튜버': '예: 채널명 (주제)',
+        '투자 네프콘': '예: 채널명 (미국주식, 반도체 등)',
+        '공구 셀러': '예: @인스타계정명 (주방·살림, 뷰티 등)',
+        '게임': '예: 게임명 (스팀, 모바일 등)'
+      };
+      titleInput.placeholder = placeholders[cat] || '이름을 입력해 주세요';
+    }
+
     async function loadItems() {
       const { data, error } = await db
         .from('recommendations')
         .select('*')
-        .order('stars', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -210,12 +246,28 @@
     function renderItems() {
       const container = document.getElementById('list-container');
       const votedIds = getVotedIds();
-      const filtered = currentCategory === '전체'
-        ? allItems
+
+      let filtered = currentCategory === '전체'
+        ? [...allItems]
         : allItems.filter(item => item.category === currentCategory);
 
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(item =>
+          (item.title || '').toLowerCase().includes(q) ||
+          (item.reason || '').toLowerCase().includes(q) ||
+          (item.curator_name || '').toLowerCase().includes(q)
+        );
+      }
+
+      if (currentSort === 'popular') {
+        filtered.sort((a, b) => b.stars - a.stars || new Date(b.created_at) - new Date(a.created_at));
+      } else {
+        filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      }
+
       if (filtered.length === 0) {
-        container.innerHTML = `<p class="empty-msg">아직 등록된 원석이 없습니다. 첫 번째로 추천해 보세요!</p>`;
+        container.innerHTML = `<p class="empty-msg">${searchQuery ? '검색 결과가 없습니다.' : '아직 등록된 원석이 없습니다. 첫 번째로 추천해 보세요!'}</p>`;
         return;
       }
 
@@ -242,6 +294,16 @@
           </article>
         `;
       }).join('');
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim();
+      renderItems();
+    }
+
+    function handleSort(val) {
+      currentSort = val;
+      renderItems();
     }
 
     async function giveStar(id, currentStars) {
@@ -277,6 +339,7 @@
     }
 
     function openModal() {
+      updatePlaceholder();
       document.getElementById('modal').classList.add('open');
     }
     function closeModal() {
