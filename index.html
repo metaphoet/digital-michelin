@@ -28,7 +28,6 @@
     .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .star-count { font-size: 13px; font-weight: 700; color: #D97706; }
 
-    /* 로그인 버튼 영역 */
     .auth-row { display: flex; align-items: center; gap: 6px; }
     .auth-btn {
       padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
@@ -42,7 +41,6 @@
     }
     .user-name { font-size: 12px; color: #57534E; font-weight: 600; }
 
-    /* 검색 및 정렬 영역 */
     .controls { padding: 14px 16px 4px; display: flex; gap: 8px; }
     .search-input {
       flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid #E7E5E4;
@@ -71,8 +69,10 @@
       background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 16px;
       padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
       display: flex; justify-content: space-between; gap: 14px; align-items: center;
+      transition: border-color 0.15s;
     }
-    .card-body { flex: 1; }
+    .card:hover { border-color: #D6D3D1; }
+    .card-body { flex: 1; cursor: pointer; }
     .meta { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
     .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #F5F5F4; color: #57534E; }
     .author { font-size: 12px; color: #A8A29E; }
@@ -90,6 +90,10 @@
     .card-title a { color: inherit; text-decoration: none; }
     .card-title a:hover { text-decoration: underline; }
     .card-reason { font-size: 14px; color: #57534E; line-height: 1.5; }
+    .review-count {
+      display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600;
+      color: #B45309; background: #FFFBEB; padding: 3px 9px; border-radius: 8px;
+    }
 
     .vote-btn {
       width: 56px; height: 56px; border-radius: 14px; border: 1px solid #E7E5E4;
@@ -116,8 +120,9 @@
     }
     .modal-bg.open { display: flex; }
     .modal {
-      background: #FFFFFF; width: 100%; max-width: 440px; border-radius: 20px;
-      padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+      background: #FFFFFF; width: 100%; max-width: 460px; max-height: 88vh;
+      overflow-y: auto; border-radius: 20px; padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .modal-head h2 { font-size: 18px; font-weight: 700; }
@@ -134,6 +139,33 @@
       padding: 12px; border: none; border-radius: 12px; cursor: pointer; margin-top: 6px;
     }
     .submit-btn:hover { background: #B45309; }
+
+    /* 중복 감지 박스 */
+    .dup-box {
+      display: none; margin-top: 8px; padding: 10px 12px; border-radius: 12px;
+      background: #FFFBEB; border: 1px solid #FCD34D; font-size: 12px; color: #92400E;
+    }
+    .dup-box.show { display: block; }
+    .dup-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .dup-item-btn {
+      text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid #FDE68A;
+      background: #FFFFFF; color: #1C1917; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .dup-item-btn:hover { background: #FEF3C7; }
+
+    /* 상세 모달 (한 줄 평 목록) */
+    .detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .detail-link { display: inline-block; margin-top: 4px; font-size: 13px; color: #B45309; text-decoration: none; font-weight: 600; }
+    .detail-link:hover { text-decoration: underline; }
+    .review-list { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .review-item {
+      background: #FAF9F6; border: 1px solid #E7E5E4; border-radius: 12px; padding: 12px;
+    }
+    .review-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .review-author { font-size: 12px; font-weight: 700; color: #44403C; }
+    .first-badge { font-size: 10px; background: #FEF3C7; color: #B45309; padding: 2px 6px; border-radius: 5px; margin-left: 4px; }
+    .review-text { font-size: 14px; color: #44403C; line-height: 1.5; }
+    .divider { border: none; border-top: 1px solid #E7E5E4; margin: 16px 0; }
   </style>
 </head>
 <body>
@@ -153,7 +185,6 @@
     </div>
   </header>
 
-  <!-- 검색창 & 정렬 -->
   <div class="container controls">
     <input id="search-input" type="text" class="search-input" placeholder="이름, 추천 이유, 스카우터 검색..." oninput="handleSearch(this.value)" />
     <select id="sort-select" class="sort-select" onchange="handleSort(this.value)">
@@ -162,7 +193,6 @@
     </select>
   </div>
 
-  <!-- 카테고리 필터 -->
   <nav class="container">
     <button onclick="filterCategory('전체')" class="cat-btn active" data-cat="전체">전체</button>
     <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">유튜버</button>
@@ -179,6 +209,7 @@
     <button onclick="openModal()" class="fab">+ 나만의 원석 추천하기</button>
   </div>
 
+  <!-- 등록 / 수정 모달 -->
   <div id="modal" class="modal-bg">
     <div class="modal">
       <div class="modal-head">
@@ -197,7 +228,11 @@
         </div>
         <div class="field">
           <label>이름</label>
-          <input id="title" type="text" required placeholder="예: 채널명 (주제)" />
+          <input id="title" type="text" required placeholder="예: 채널명 (주제)" oninput="checkDuplicates(this.value)" />
+          <div id="dup-box" class="dup-box">
+            <strong>이미 등록된 원석이 있어요!</strong> 새로 올리지 말고 클릭해서 한 줄 평을 남겨보세요:
+            <div id="dup-list" class="dup-list"></div>
+          </div>
         </div>
         <div class="field">
           <label>바로가기 링크 (선택)</label>
@@ -216,6 +251,38 @@
     </div>
   </div>
 
+  <!-- 상세 보기 & 한 줄 평 누적 모달 -->
+  <div id="detail-modal" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="detail-badge" class="badge">카테고리</span>
+        <button onclick="closeDetailModal()" class="close-btn">&times;</button>
+      </div>
+      <div class="detail-header">
+        <div>
+          <h2 id="detail-title" style="font-size: 20px; font-weight: 800;"></h2>
+          <a id="detail-link" class="detail-link" href="#" target="_blank" style="display:none;">바로가기 ↗</a>
+        </div>
+        <div id="detail-vote-wrap"></div>
+      </div>
+
+      <p style="font-size: 13px; font-weight: 700; color: #57534E;">스카우터 한 줄 평</p>
+      <div id="review-list" class="review-list"></div>
+
+      <hr class="divider" />
+      <form id="review-form">
+        <div class="field">
+          <label>내 한 줄 평 추가하기</label>
+          <textarea id="review-reason" rows="2" required placeholder="이 원석을 추천하는 나만의 이유를 남겨주세요."></textarea>
+        </div>
+        <div class="field">
+          <input id="review-author" type="text" placeholder="스카우터 닉네임 (선택)" />
+        </div>
+        <button type="submit" class="submit-btn">한 줄 평 등록</button>
+      </form>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = 'https://ddggahofigbmcksqbmho.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5VqOv9F77nGzXY8aOXBZ1A_ipoUQibG';
@@ -223,11 +290,13 @@
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     let allItems = [];
+    let allReviews = [];
     let currentCategory = '전체';
     let searchQuery = '';
     let currentSort = 'popular';
     let currentUser = null;
     let editingId = null;
+    let activeDetailId = null;
 
     const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
     function getVotedIds() {
@@ -292,18 +361,20 @@
     }
 
     async function loadItems() {
-      const { data, error } = await db
-        .from('recommendations')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const [recRes, revRes] = await Promise.all([
+        db.from('recommendations').select('*').order('created_at', { ascending: false }),
+        db.from('reviews').select('*').order('created_at', { ascending: true })
+      ]);
 
-      if (error) {
+      if (recRes.error) {
         document.getElementById('list-container').innerHTML =
-          `<p class="error-msg">연결 오류: ${escapeHtml(error.message)}</p>`;
+          `<p class="error-msg">연결 오류: ${escapeHtml(recRes.error.message)}</p>`;
         return;
       }
-      allItems = data || [];
+      allItems = recRes.data || [];
+      allReviews = revRes.data || [];
       renderItems();
+      if (activeDetailId) renderDetailModal(activeDetailId);
     }
 
     function renderItems() {
@@ -337,23 +408,27 @@
       container.innerHTML = filtered.map(item => {
         const isVoted = votedIds.includes(item.id);
         const manageable = canManage(item);
+        const extraReviews = allReviews.filter(r => r.recommendation_id === item.id).length;
+        const totalReviews = 1 + extraReviews;
+
         return `
           <article class="card">
-            <div class="card-body">
+            <div class="card-body" onclick="openDetailModal(${item.id})">
               <div class="meta">
                 <span class="badge">${escapeHtml(item.category)}</span>
                 <span class="author">by ${escapeHtml(item.curator_name || '익명 스카우터')}</span>
                 ${manageable ? `
-                  <button onclick="openEditModal(${item.id})" class="edit-btn">수정</button>
-                  <button onclick="deleteItem(${item.id})" class="delete-btn">삭제</button>
+                  <button onclick="event.stopPropagation(); openEditModal(${item.id})" class="edit-btn">수정</button>
+                  <button onclick="event.stopPropagation(); deleteItem(${item.id})" class="delete-btn">삭제</button>
                 ` : ''}
               </div>
               <h3 class="card-title">
                 ${item.link_url
-                  ? `<a href="${escapeHtml(item.link_url)}" target="_blank">${escapeHtml(item.title)} ↗</a>`
+                  ? `<a href="${escapeHtml(item.link_url)}" target="_blank" onclick="event.stopPropagation()">${escapeHtml(item.title)} ↗</a>`
                   : escapeHtml(item.title)}
               </h3>
               <p class="card-reason">${escapeHtml(item.reason)}</p>
+              <span class="review-count">💬 한 줄 평 ${totalReviews}개 · 자세히 보기</span>
             </div>
             <button onclick="giveStar(${item.id}, ${item.stars})" class="vote-btn ${isVoted ? 'voted' : ''}">
               <span class="vote-star">${isVoted ? '★' : '☆'}</span>
@@ -364,9 +439,132 @@
       }).join('');
     }
 
+    // 실시간 중복 감지
+    function checkDuplicates(val) {
+      const dupBox = document.getElementById('dup-box');
+      const dupList = document.getElementById('dup-list');
+      if (editingId) {
+        dupBox.classList.remove('show');
+        return;
+      }
+      const norm = val.replace(/\s+/g, '').toLowerCase();
+      if (norm.length < 2) {
+        dupBox.classList.remove('show');
+        return;
+      }
+      const matches = allItems.filter(item =>
+        (item.title || '').replace(/\s+/g, '').toLowerCase().includes(norm)
+      ).slice(0, 3);
+
+      if (matches.length === 0) {
+        dupBox.classList.remove('show');
+        return;
+      }
+      dupList.innerHTML = matches.map(m => `
+        <button type="button" class="dup-item-btn" onclick="jumpToDetail(${m.id})">
+          [${escapeHtml(m.category)}] ${escapeHtml(m.title)} (★ ${m.stars}) → 한 줄 평 남기기
+        </button>
+      `).join('');
+      dupBox.classList.add('show');
+    }
+
+    function jumpToDetail(id) {
+      closeModal();
+      openDetailModal(id);
+    }
+
+    // 상세 모달 열기/렌더링
+    function openDetailModal(id) {
+      activeDetailId = id;
+      renderDetailModal(id);
+      if (currentUser) {
+        document.getElementById('review-author').value = currentUser.user_metadata?.full_name || '';
+      }
+      document.getElementById('detail-modal').classList.add('open');
+    }
+
+    function renderDetailModal(id) {
+      const item = allItems.find(x => x.id === id);
+      if (!item) return;
+
+      const votedIds = getVotedIds();
+      const isVoted = votedIds.includes(item.id);
+
+      document.getElementById('detail-badge').textContent = item.category;
+      document.getElementById('detail-title').textContent = item.title;
+      const linkEl = document.getElementById('detail-link');
+      if (item.link_url) {
+        linkEl.href = item.link_url;
+        linkEl.style.display = 'inline-block';
+      } else {
+        linkEl.style.display = 'none';
+      }
+
+      document.getElementById('detail-vote-wrap').innerHTML = `
+        <button onclick="giveStar(${item.id}, ${item.stars})" class="vote-btn ${isVoted ? 'voted' : ''}">
+          <span class="vote-star">${isVoted ? '★' : '☆'}</span>
+          <span class="vote-num">${item.stars}</span>
+        </button>
+      `;
+
+      const itemReviews = allReviews.filter(r => r.recommendation_id === id);
+      const listEl = document.getElementById('review-list');
+      listEl.innerHTML = `
+        <div class="review-item">
+          <div class="review-item-head">
+            <span class="review-author">${escapeHtml(item.curator_name || '익명 스카우터')}<span class="first-badge">최초 발굴</span></span>
+          </div>
+          <p class="review-text">${escapeHtml(item.reason)}</p>
+        </div>
+        ${itemReviews.map(r => `
+          <div class="review-item">
+            <div class="review-item-head">
+              <span class="review-author">${escapeHtml(r.curator_name || '익명 스카우터')}</span>
+              ${canManage(r) ? `<button onclick="deleteReview(${r.id})" class="delete-btn">삭제</button>` : ''}
+            </div>
+            <p class="review-text">${escapeHtml(r.reason)}</p>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function closeDetailModal() {
+      activeDetailId = null;
+      document.getElementById('detail-modal').classList.remove('open');
+    }
+
+    async function deleteReview(reviewId) {
+      if (!confirm('이 한 줄 평을 삭제하시겠습니까?')) return;
+      const { error } = await db.from('reviews').delete().eq('id', reviewId);
+      if (error) {
+        alert('삭제 오류: ' + error.message);
+        return;
+      }
+      loadItems();
+    }
+
+    document.getElementById('review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeDetailId) return;
+      const payload = {
+        recommendation_id: activeDetailId,
+        reason: document.getElementById('review-reason').value.trim(),
+        curator_name: document.getElementById('review-author').value.trim() || '익명 스카우터',
+        user_id: currentUser ? currentUser.id : null
+      };
+      const { error } = await db.from('reviews').insert([payload]);
+      if (error) {
+        alert('한 줄 평 등록 오류: ' + error.message);
+        return;
+      }
+      document.getElementById('review-reason').value = '';
+      loadItems();
+    });
+
     function openModal() {
       editingId = null;
       document.getElementById('rec-form').reset();
+      document.getElementById('dup-box').classList.remove('show');
       document.getElementById('modal-title').textContent = '새로운 원석 추천';
       document.getElementById('submit-btn').textContent = '등록하기';
       updatePlaceholder();
@@ -381,6 +579,7 @@
       if (!item || !canManage(item)) return;
 
       editingId = id;
+      document.getElementById('dup-box').classList.remove('show');
       document.getElementById('modal-title').textContent = '원석 정보 수정';
       document.getElementById('submit-btn').textContent = '수정 완료';
       document.getElementById('category').value = item.category;
@@ -400,7 +599,7 @@
     async function deleteItem(id) {
       const item = allItems.find(x => x.id === id);
       if (!item || !canManage(item)) return;
-      if (!confirm('이 추천 글을 정말 삭제하시겠습니까?')) return;
+      if (!confirm('이 추천 글과 모든 한 줄 평을 삭제하시겠습니까?')) return;
 
       const { error } = await db
         .from('recommendations')
@@ -492,6 +691,7 @@
       currentUser = session?.user || null;
       updateAuthUI();
       renderItems();
+      if (activeDetailId) renderDetailModal(activeDetailId);
     });
 
     updateStarCounter();
