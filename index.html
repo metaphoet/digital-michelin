@@ -639,9 +639,13 @@
 
     async function loginWithProvider(provider) {
       closeLoginModal();
+      const options = { redirectTo: window.location.origin };
+      if (provider === 'kakao') {
+        options.scopes = 'profile_nickname profile_image';
+      }
       const { error } = await db.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin }
+        options
       });
       if (error) showToast('로그인 오류: ' + error.message);
     }
