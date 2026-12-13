@@ -337,6 +337,22 @@
       box-shadow: 0 8px 20px rgba(0,0,0,0.18);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 서비스 안내 하단 메뉴 */
+    .service-footer { padding: 20px 16px 12px; text-align: center; color: #6B7684; font-size: 12px; line-height: 1.7; }
+    .service-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding: 0 0 10px; overflow: visible; }
+    .service-footer a { color: #4E5968; text-decoration: none; font-weight: 700; }
+    .service-footer a:hover, .service-footer a:focus-visible { text-decoration: underline; }
+    .service-footer .footer-brand { font-weight: 800; color: #333D4B; }
+    .service-footer p { margin: 3px 0; overflow-wrap: anywhere; }
+    .policy-check {display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.6;margin:12px 0;color:#4E5968}
+    .policy-check input {flex-shrink:0;margin-top:4px;accent-color:#3182F6}
+    .policy-check a {color:#1765c1}
+    .report-btn {border:0;border-radius:7px;padding:4px 8px;background:#F2F4F6;color:#6B7684;font-size:11px;cursor:pointer}
+    .account-action {display:block;width:100%;margin:8px 0;padding:12px;border:0;border-radius:12px;background:#F2F4F6;color:#333D4B;font-weight:700;cursor:pointer}
+    .account-action.danger {color:#C62828;background:#FFF0F0}
+    .small-note {font-size:13px;line-height:1.6;color:#4E5968;margin:10px 0;overflow-wrap:anywhere}
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -364,7 +380,7 @@
     </div>
   </div>
 
-  <!-- 실시간 원석 알림란 (이번 주 급상승 + 신규 진입) -->
+  <!-- 실시간 원석 알림란 (최근 7일 급상승 + 신규 진입) -->
   <section id="alert-section" class="container alert-section">
     <div class="alert-card">
       <div class="alert-card-head">
@@ -408,6 +424,20 @@
     <p class="empty-msg">데이터를 불러오는 중입니다...</p>
   </main>
 
+
+  <!-- 서비스 안내 및 운영자 정보 -->
+  <footer class="container service-footer">
+    <nav aria-label="서비스 안내">
+      <a href="/terms.html">이용약관</a>
+      <a href="/privacy.html">개인정보처리방침</a>
+      <a href="mailto:jcjoosuc980@gmail.com?subject=Digital%20Three%20Star%20%EB%AC%B8%EC%9D%98">문의하기</a>
+    </nav>
+    <p class="footer-brand">Digital Three Star</p>
+    <p>운영자: 김은성 · 개인 개발자</p>
+    <p><a href="mailto:jcjoosuc980@gmail.com">jcjoosuc980@gmail.com</a></p>
+    <p>© 2026 Digital Three Star</p>
+  </footer>
+
   <div class="fab-wrap">
     <button onclick="openModal()" class="fab">+ 나만의 원석 추천하기</button>
   </div>
@@ -422,6 +452,7 @@
       <p style="font-size: 13px; color: #6B7684; margin-bottom: 18px; line-height: 1.5;">
         매달 3개의 별과 발굴 기록이 계정에 안전하게 저장됩니다.
       </p>
+      <label class="policy-check"><input type="checkbox" id="login-ack"><span>만 14세 이상이며 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>에 동의하고 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>을 확인했습니다.</span></label>
       <button onclick="loginWithProvider('kakao')" class="provider-btn kakao">💬 카카오로 계속하기</button>
       <button onclick="loginWithProvider('google')" class="provider-btn google">G Google로 계속하기</button>
     </div>
@@ -489,7 +520,11 @@
       <div id="review-list" class="review-list"></div>
 
       <hr class="divider" />
-      <form id="review-form">
+      <div id="review-gate" class="small-note">
+        <p id="review-gate-message">한 줄 평은 가입한 회원만 작성할 수 있습니다.</p>
+        <button id="review-gate-button" type="button" class="account-action" onclick="openReviewGate()">로그인하기</button>
+      </div>
+      <form id="review-form" hidden>
         <div class="field">
           <label>내 한 줄 평 추가하기</label>
           <textarea id="review-reason" rows="2" required placeholder="이 원석을 추천하는 나만의 이유를 남겨주세요."></textarea>
@@ -515,18 +550,104 @@
     </div>
   </div>
 
+  <div id="consent-modal" class="modal-bg" style="z-index:45">
+    <div class="modal"><h2>서비스 이용 동의</h2><p class="small-note">계속 이용하려면 현재 약관을 확인해 주세요. 이미 가입한 회원도 최초 1회 동의합니다.</p>
+      <label class="policy-check"><input id="consent-ack" type="checkbox"><span>만 14세 이상이며 <a href="/terms.html" target="_blank" rel="noopener">이용약관</a>에 동의하고 <a href="/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>을 확인했습니다.</span></label>
+      <button class="submit-btn" onclick="acceptTerms(this)">동의하고 계속하기</button>
+      <button class="account-action" onclick="logout()">동의하지 않고 로그아웃</button>
+      <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴 요청</button>
+    </div>
+  </div>
+  <div id="account-modal" class="modal-bg"><div class="modal"><div class="modal-head"><h2>내 계정</h2><button class="close-btn" onclick="closePanel('account-modal')">&times;</button></div>
+    <p id="account-status" class="small-note"></p><button class="account-action" onclick="logout()">로그아웃</button>
+    <button id="admin-reports-button" class="account-action" hidden onclick="openReports()">신고 관리</button>
+    <button class="account-action danger" onclick="openWithdrawal()">회원탈퇴 요청</button>
+  </div></div>
+  <div id="withdraw-modal" class="modal-bg" style="z-index:46"><div class="modal"><div class="modal-head"><h2>회원탈퇴 요청</h2><button class="close-btn" onclick="closePanel('withdraw-modal')">&times;</button></div>
+    <p class="small-note">본인 계정의 탈퇴를 요청합니다. 운영자가 계정과 개인 식별정보를 삭제하며, 익명화 가능한 추천 및 한 줄 평과 별점 집계는 유지될 수 있습니다. 삭제 완료 전에는 요청 처리 중으로 표시됩니다.</p>
+    <label class="policy-check"><input type="checkbox" id="withdraw-posts">내가 작성한 추천과 한 줄 평도 삭제해 주세요. (추천을 삭제하면 연결된 다른 회원의 평가도 삭제됩니다.)</label>
+    <label class="policy-check"><input type="checkbox" id="withdraw-ack">회원탈퇴 처리 시 계정 정보를 복구할 수 없음을 확인했습니다.</label>
+    <button class="account-action danger" onclick="submitWithdrawal(this)">탈퇴 요청 접수</button>
+    <p class="small-note">문의: <a href="mailto:jcjoosuc980@gmail.com">jcjoosuc980@gmail.com</a></p>
+  </div></div>
+  <div id="report-modal" class="modal-bg" style="z-index:40"><div class="modal"><div class="modal-head"><h2>콘텐츠 신고</h2><button class="close-btn" onclick="closePanel('report-modal')">&times;</button></div>
+    <div class="field"><label for="report-reason">신고 사유</label><select id="report-reason"><option value="spam">광고 및 스팸</option><option value="false">허위 정보 및 사칭</option><option value="abuse">욕설 및 명예훼손</option><option value="copyright">저작권 침해</option><option value="privacy">개인정보 노출</option><option value="manipulation">별점 조작</option><option value="other">기타</option></select></div>
+    <div class="field"><label for="report-detail">추가 설명 (선택)</label><textarea id="report-detail" maxlength="500" rows="3" placeholder="개인정보를 포함하지 마세요."></textarea></div>
+    <button class="submit-btn" onclick="submitReport(this)">신고 접수</button>
+  </div></div>
+  <div id="admin-modal" class="modal-bg" style="z-index:40"><div class="modal"><div class="modal-head"><h2>신고 관리</h2><button class="close-btn" onclick="closePanel('admin-modal')">&times;</button></div><p class="small-note">신고를 검토한 뒤 기존 게시물 관리 기능으로 조치하고 처리 상태를 기록하세요. 신고 처리 완료만으로 게시물이 삭제되지는 않습니다.</p><div id="admin-report-list"></div></div></div>
   <!-- 토스트 알림 -->
   <div id="toast" class="toast"></div>
 
   <script>
     const SUPABASE_URL = 'https://ddggahofigbmcksqbmho.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5VqOv9F77nGzXY8aOXBZ1A_ipoUQibG';
-    const ADMIN_EMAIL = 'jcjoosuc980@gmail.com';
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const TERMS_VERSION='2026-v1';
+    let accountState=null, accountEpoch=0, reportTarget=null;
+    function closePanel(id){document.getElementById(id).classList.remove('open')}
+    function openPanel(id){document.getElementById(id).classList.add('open')}
+    function allowedAction(){
+      if(!currentUser){openLoginModal();return false;}
+      if(!accountState){showToast('계정 상태를 확인할 수 없습니다. 새로고침해 주세요.');return false;}
+      if(accountState.withdrawal){showToast('회원탈퇴 요청 처리 중입니다.');return false;}
+      if(!accountState.accepted){openPanel('consent-modal');return false;}
+      return true;
+    }
+    function reviewGateState(user, state){
+      if(!user)return {allowed:false,message:'한 줄 평은 가입한 회원만 작성할 수 있습니다.',label:'로그인하기'};
+      if(!state)return {allowed:false,message:'계정 상태를 확인하고 있습니다.',label:''};
+      if(state.withdrawal)return {allowed:false,message:'회원탈퇴 요청 처리 중에는 평가를 작성할 수 없습니다.',label:''};
+      if(!state.accepted)return {allowed:false,message:'이용약관 동의 후 한 줄 평을 작성할 수 있습니다.',label:'이용약관 확인'};
+      return {allowed:true,message:'',label:''};
+    }
+    function updateReviewGate(){
+      const gate=reviewGateState(currentUser,accountState);
+      const form=document.getElementById('review-form');
+      form.hidden=!gate.allowed;
+      for(const el of form.elements)el.disabled=!gate.allowed;
+      document.getElementById('review-gate').hidden=gate.allowed;
+      document.getElementById('review-gate-message').textContent=gate.message;
+      const btn=document.getElementById('review-gate-button');
+      btn.hidden=!gate.label;btn.textContent=gate.label;
+    }
+    function openReviewGate(){if(!currentUser)closeDetailModal();allowedAction();}
+    async function refreshAccount(epoch=accountEpoch){
+      if(!currentUser)return;
+      const {data,error}=await db.rpc('dts_state');
+      if(epoch!==accountEpoch||!currentUser)return;
+      accountState=error?null:data;
+      updateAuthUI();renderItems();
+      if(activeDetailId)renderDetailModal(activeDetailId);
+      if(error){showToast('계정 상태 확인 실패. 새로고침해 주세요.');return;}
+      if(!data.accepted&&!data.withdrawal)openPanel('consent-modal');
+      else closePanel('consent-modal');
+    }
+    async function acceptTerms(btn){
+      if(!document.getElementById('consent-ack').checked){showToast('약관 확인 후 체크해 주세요.');return;}
+      btn.disabled=true;
+      try{const {error}=await db.rpc('dts_accept_terms',{p_version:TERMS_VERSION});if(error)throw error;await refreshAccount();}catch(e){showToast('동의 기록 저장 실패');}finally{btn.disabled=false;}
+    }
+    function openAccount(){
+      document.getElementById('account-status').textContent=accountState?.withdrawal?'회원탈퇴 요청 처리 중':accountState?.accepted?'이용약관 동의 완료':'계정 확인 중 또는 미동의';
+      document.getElementById('admin-reports-button').hidden=!accountState?.admin;
+      openPanel('account-modal');
+    }
+    function openWithdrawal(){if(!currentUser)return;closePanel('account-modal');document.getElementById('withdraw-ack').checked=false;document.getElementById('withdraw-posts').checked=false;openPanel('withdraw-modal');}
+    async function submitWithdrawal(btn){
+      if(!document.getElementById('withdraw-ack').checked){showToast('탈퇴 안내를 확인해 주세요.');return;}
+      btn.disabled=true;
+      try{const {error}=await db.rpc('dts_request_withdrawal',{p_remove_posts:document.getElementById('withdraw-posts').checked});if(error)throw error;closePanel('withdraw-modal');closePanel('consent-modal');await refreshAccount();showToast('회원탈퇴 요청이 접수되었습니다.');}catch(e){showToast('요청 접수 실패. 문의 이메일을 이용해 주세요.');}finally{btn.disabled=false;}
+    }
+    function openReport(kind,id){if(!allowedAction())return;reportTarget={kind,id:String(id)};document.getElementById('report-detail').value='';document.getElementById('report-reason').selectedIndex=0;openPanel('report-modal');}
+    async function submitReport(btn){if(!reportTarget||!allowedAction())return;btn.disabled=true;try{const {error}=await db.rpc('dts_report',{p_kind:reportTarget.kind,p_id:reportTarget.id,p_reason:document.getElementById('report-reason').value,p_detail:document.getElementById('report-detail').value.trim()});if(error)throw error;closePanel('report-modal');showToast('신고가 접수되었습니다.');}catch(e){showToast('신고 접수 실패. 잠시 후 다시 시도해 주세요.');}finally{btn.disabled=false;}}
+    async function openReports(){if(!accountState?.admin)return;closePanel('account-modal');openPanel('admin-modal');const list=document.getElementById('admin-report-list');list.textContent='불러오는 중…';const {data,error}=await db.rpc('dts_admin_reports');if(error){list.textContent='조회 실패';return;}list.replaceChildren();if(!data.length){list.textContent='접수된 신고가 없습니다.';return;}for(const r of data){const box=document.createElement('div');box.className='review-item';const txt=document.createElement('p');txt.className='small-note';txt.textContent=`#${r.id} · ${r.target_kind} ${r.target_id} · ${r.reason} / ${r.detail||'추가 설명 없음'}`;box.append(txt);const target=r.target_kind==='review'?allReviews.find(x=>String(x.id)===String(r.target_id)):allItems.find(x=>String(x.id)===String(r.target_id));const preview=document.createElement('p');preview.textContent=target?`${target.title||''} ${target.reason||''}`:'대상 게시물이 없거나 이미 삭제되었습니다.';box.append(preview);const del=document.createElement('button');del.className='account-action';del.textContent='게시물 삭제 및 신고 처리';del.onclick=async()=>{if(!await showConfirm({icon:'🗑️',title:'신고된 게시물 삭제',desc:'추천 게시물 삭제 시 연결된 한 줄 평과 투표도 삭제됩니다. 계속할까요?',okText:'삭제',danger:true}))return;del.disabled=true;const {error}=await db.rpc('dts_admin_remove_reported',{p_id:r.id});if(error){showToast('삭제 실패');del.disabled=false;}else{await loadItems();openReports();}};box.append(del);for(const [status,label] of [['resolved','조치 완료'],['dismissed','위반 없음']]){const b=document.createElement('button');b.className='account-action';b.textContent=label;b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc('dts_admin_resolve',{p_id:r.id,p_status:status});if(error){showToast('처리 실패');b.disabled=false;}else openReports();};box.append(b);}list.append(box);}}
+    function safeLink(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}}
+
     let allItems = [];
     let allReviews = [];
-    let allVotes = [];
+    let myVotes = [], usedVotes = 0, weeklyCounts = {}, feedEpoch = 0;
     let currentCategory = '전체';
     let searchQuery = '';
     let currentSort = 'popular';
@@ -598,10 +719,7 @@
 
     function getMyVotedIds() {
       if (!currentUser) return [];
-      const month = getCurrentMonthKST();
-      return allVotes
-        .filter(v => v.user_id === currentUser.id && v.vote_month === month)
-        .map(v => v.recommendation_id);
+      return myVotes;
     }
 
     function updateStarCounter() {
@@ -610,7 +728,7 @@
         wrap.innerHTML = `<button onclick="openLoginModal()" class="star-login-hint">로그인하고 별 3개 받기</button>`;
         return;
       }
-      const used = getMyVotedIds().length;
+      const used = usedVotes;
       const left = Math.max(0, 3 - used);
       const starsStr = '★ '.repeat(left) + '☆ '.repeat(3 - left);
       wrap.innerHTML = `<span class="star-count">${starsStr.trim()} (${left}/3)</span>`;
@@ -621,12 +739,12 @@
     }
 
     function isAdmin() {
-      return currentUser && currentUser.email && currentUser.email === ADMIN_EMAIL;
+      return !!(currentUser && accountState?.admin);
     }
 
     function canManage(item) {
       if (!currentUser) return false;
-      return isAdmin() || (item.user_id && item.user_id === currentUser.id);
+      return isAdmin() || item.owned === true;
     }
 
     function openLoginModal() {
@@ -638,6 +756,7 @@
     }
 
     async function loginWithProvider(provider) {
+      if(!document.getElementById('login-ack').checked){showToast('약관 확인 후 체크해 주세요.');return;}
       closeLoginModal();
       const options = { redirectTo: window.location.origin };
       if (provider === 'kakao') {
@@ -651,7 +770,9 @@
     }
 
     async function logout() {
-      await db.auth.signOut();
+      const {error}=await db.auth.signOut();
+      if(error){showToast('로그아웃 실패');return;}
+      ['account-modal','consent-modal','withdraw-modal','admin-modal','report-modal'].forEach(closePanel);
       showToast('로그아웃되었습니다.');
     }
 
@@ -661,7 +782,7 @@
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
         user.user_metadata?.nickname ||
-        (user.email ? user.email.split('@')[0] : '스카우터')
+        '스카우터'
       );
     }
 
@@ -672,7 +793,7 @@
         authArea.innerHTML = `
           ${isAdmin() ? '<span class="admin-badge">관리자</span>' : ''}
           <span class="user-name">${escapeHtml(displayName)}</span>
-          <button onclick="logout()" class="auth-btn">로그아웃</button>
+          <button onclick="openAccount()" class="auth-btn">내 계정</button>
         `;
       } else {
         authArea.innerHTML = `<button onclick="openLoginModal()" class="auth-btn primary">로그인</button>`;
@@ -693,21 +814,12 @@
     }
 
     async function loadItems() {
-      const [recRes, revRes, voteRes] = await Promise.all([
-        db.from('recommendations').select('*').order('created_at', { ascending: false }),
-        db.from('reviews').select('*').order('created_at', { ascending: true }),
-        db.from('star_votes').select('*')
-      ]);
-
-      if (recRes.error) {
-        document.getElementById('list-container').innerHTML =
-          `<p class="error-msg">연결 오류: ${escapeHtml(recRes.error.message)}</p>`;
-        return;
-      }
-      allItems = recRes.data || [];
-      allReviews = revRes.data || [];
-      allVotes = voteRes.data || [];
-
+      const epoch=++feedEpoch;
+      const {data,error}=await db.rpc('dts_feed');
+      if(epoch!==feedEpoch)return;
+      if(error){document.getElementById('list-container').innerHTML='<p class="error-msg">데이터를 불러오지 못했습니다.</p>';return;}
+      allItems=data.items||[]; allReviews=data.reviews||[];
+      myVotes=data.my_votes||[]; usedVotes=data.used||0; weeklyCounts=data.weekly||{};
       updateStarCounter();
       renderAlerts();
       renderHallOfFame();
@@ -715,7 +827,7 @@
       if (activeDetailId) renderDetailModal(activeDetailId);
     }
 
-    // 실시간 알림란 (이번 주 급상승 + 신규 진입)
+    // 실시간 알림란 (최근 7일 급상승 + 신규 진입)
     function renderAlerts() {
       const section = document.getElementById('alert-section');
       const summary = document.getElementById('alert-summary');
@@ -725,14 +837,6 @@
         section.classList.remove('show');
         return;
       }
-
-      const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const weeklyCounts = {};
-      allVotes.forEach(v => {
-        if (new Date(v.created_at).getTime() >= sevenDaysAgo) {
-          weeklyCounts[v.recommendation_id] = (weeklyCounts[v.recommendation_id] || 0) + 1;
-        }
-      });
 
       let risingList = allItems
         .map(item => ({ ...item, weeklyGain: weeklyCounts[item.id] || 0 }))
@@ -758,10 +862,10 @@
       summary.innerHTML = `
         <div class="alert-row" onclick="openDetailModal(${topRising.id})">
           <div class="alert-row-left">
-            <span class="alert-tag tag-rising">🔥 이번 주 급상승</span>
+            <span class="alert-tag tag-rising">🔥 최근 7일 급상승</span>
             <span class="alert-item-title">${escapeHtml(topRising.title)}</span>
           </div>
-          <span class="alert-meta meta-rising">${hasRealWeekly ? `최근 7일 +${topRising.weeklyGain}★` : `★ ${topRising.stars}`}</span>
+          <span class="alert-meta meta-rising">${hasRealWeekly ? `최근 7일(한국 날짜) +${topRising.weeklyGain}★` : `★ ${topRising.stars}`}</span>
         </div>
         <div class="alert-row" onclick="openDetailModal(${topNew.id})">
           <div class="alert-row-left">
@@ -773,7 +877,7 @@
       `;
 
       expanded.innerHTML = `
-        <p class="alert-sub-head">🔥 이번 주 급상승 TOP 3</p>
+        <p class="alert-sub-head">🔥 최근 7일 급상승 TOP 3</p>
         <div class="alert-rows" style="margin-bottom: 12px;">
           ${risingList.map((item, i) => `
             <div class="alert-row" onclick="openDetailModal(${item.id})">
@@ -887,8 +991,8 @@
                 ` : ''}
               </div>
               <h3 class="card-title">
-                ${item.link_url
-                  ? `<a href="${escapeHtml(item.link_url)}" target="_blank" onclick="event.stopPropagation()">${escapeHtml(item.title)} ↗</a>`
+                ${safeLink(item.link_url)
+                  ? `<a href="${escapeHtml(safeLink(item.link_url))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${escapeHtml(item.title)} ↗</a>`
                   : escapeHtml(item.title)}
               </h3>
               <p class="card-reason">${escapeHtml(item.reason)}</p>
@@ -940,12 +1044,13 @@
       activeDetailId = id;
       renderDetailModal(id);
       if (currentUser) {
-        document.getElementById('review-author').value = getUserDisplayName(currentUser);
+        document.getElementById('review-author').value = '';
       }
       document.getElementById('detail-modal').classList.add('open');
     }
 
     function renderDetailModal(id) {
+      updateReviewGate();
       const item = allItems.find(x => x.id === id);
       if (!item) return;
 
@@ -959,8 +1064,9 @@
 
       document.getElementById('detail-title').textContent = item.title;
       const linkEl = document.getElementById('detail-link');
-      if (item.link_url) {
-        linkEl.href = item.link_url;
+      if (safeLink(item.link_url)) {
+        linkEl.href = safeLink(item.link_url);
+        linkEl.rel = 'noopener noreferrer';
         linkEl.style.display = 'inline-block';
       } else {
         linkEl.style.display = 'none';
@@ -980,7 +1086,7 @@
           <div class="review-item-head">
             <span class="review-author">${escapeHtml(item.curator_name || '익명 스카우터')}<span class="first-badge">최초 발굴</span></span>
           </div>
-          <p class="review-text">${escapeHtml(item.reason)}</p>
+          <p class="review-text">${escapeHtml(item.reason)}</p><button class="report-btn" onclick="openReport('recommendation',${item.id})">신고</button>
         </div>
         ${itemReviews.map(r => `
           <div class="review-item">
@@ -988,7 +1094,7 @@
               <span class="review-author">${escapeHtml(r.curator_name || '익명 스카우터')}</span>
               ${canManage(r) ? `<button onclick="deleteReview(${r.id})" class="delete-btn">삭제</button>` : ''}
             </div>
-            <p class="review-text">${escapeHtml(r.reason)}</p>
+            <p class="review-text">${escapeHtml(r.reason)}</p><button class="report-btn" onclick="openReport('review',${r.id})">신고</button>
           </div>
         `).join('')}
       `;
@@ -1008,7 +1114,7 @@
         danger: true
       });
       if (!ok) return;
-      const { error } = await db.from('reviews').delete().eq('id', reviewId);
+      const { error } = await db.rpc('dts_delete_content',{p_kind:'review',p_id:reviewId});
       if (error) {
         showToast('삭제 오류: ' + error.message);
         return;
@@ -1019,14 +1125,14 @@
 
     document.getElementById('review-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!activeDetailId) return;
+      if (!activeDetailId || !allowedAction()) return;
       const payload = {
         recommendation_id: activeDetailId,
         reason: document.getElementById('review-reason').value.trim(),
         curator_name: document.getElementById('review-author').value.trim() || '익명 스카우터',
         user_id: currentUser ? currentUser.id : null
       };
-      const { error } = await db.from('reviews').insert([payload]);
+      const { error } = await db.rpc('dts_add_review',{p_id:payload.recommendation_id,p_reason:payload.reason,p_curator_name:payload.curator_name});
       if (error) {
         showToast('등록 오류: ' + error.message);
         return;
@@ -1047,6 +1153,7 @@
     }
 
     async function openModal() {
+      if(!allowedAction())return;
       if (!currentUser) {
         await requireLoginPrompt('새로운 원석을 발굴하려면 로그인해 주세요.');
         return;
@@ -1057,11 +1164,12 @@
       document.getElementById('modal-title').textContent = '새로운 원석 추천';
       document.getElementById('submit-btn').textContent = '등록하기';
       updatePlaceholder();
-      document.getElementById('curator_name').value = getUserDisplayName(currentUser);
+      document.getElementById('curator_name').value = '';
       document.getElementById('modal').classList.add('open');
     }
 
     function openEditModal(id) {
+      if(!allowedAction())return;
       const item = allItems.find(x => x.id === id);
       if (!item || !canManage(item)) return;
 
@@ -1095,7 +1203,7 @@
       });
       if (!ok) return;
 
-      const { error } = await db.from('recommendations').delete().eq('id', id);
+      const { error } = await db.rpc('dts_delete_content',{p_kind:'recommendation',p_id:id});
       if (error) {
         showToast('삭제 오류: ' + error.message);
         return;
@@ -1115,6 +1223,7 @@
     }
 
     async function giveStar(id) {
+      if(!allowedAction())return;
       if (!currentUser) {
         await requireLoginPrompt('소중한 별을 선물하려면 로그인해 주세요.');
         return;
@@ -1124,12 +1233,12 @@
         showToast('이미 이번 달에 추천한 원석입니다.');
         return;
       }
-      if (votedIds.length >= 3) {
+      if (usedVotes >= 3) {
         showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
         return;
       }
 
-      const left = 3 - votedIds.length;
+      const left = Math.max(0, 3 - usedVotes);
       const ok = await showConfirm({
         icon: '⭐',
         title: '소중한 별을 주시겠습니까?',
@@ -1160,6 +1269,8 @@
 
     document.getElementById('rec-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if(!allowedAction())return;
+      if(document.getElementById('link_url').value.trim()&&!safeLink(document.getElementById('link_url').value.trim())){showToast('http 또는 https 링크만 등록할 수 있습니다.');return;}
       const payload = {
         category: document.getElementById('category').value,
         title: document.getElementById('title').value.trim(),
@@ -1169,10 +1280,7 @@
       };
 
       if (editingId) {
-        const { error } = await db
-          .from('recommendations')
-          .update(payload)
-          .eq('id', editingId);
+        const { error } = await db.rpc('dts_edit_recommendation',{p_id:editingId,p_category:payload.category,p_title:payload.title,p_link_url:payload.link_url,p_reason:payload.reason,p_curator_name:payload.curator_name});
         if (error) {
           showToast('수정 오류: ' + error.message);
           return;
@@ -1180,12 +1288,12 @@
         showToast('수정이 완료되었습니다.');
       } else {
         const votedIds = getMyVotedIds();
-        if (votedIds.length >= 3) {
+        if (usedVotes >= 3) {
           showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
           return;
         }
 
-        const left = 3 - votedIds.length;
+        const left = Math.max(0, 3 - usedVotes);
         const ok = await showConfirm({
           icon: '✨',
           title: '새로운 원석을 발굴할까요?',
@@ -1215,7 +1323,11 @@
     });
 
     db.auth.onAuthStateChange((event, session) => {
-      currentUser = session?.user || null;
+      const nextUser=session?.user||null;
+      if(nextUser?.id!==currentUser?.id){document.getElementById('review-reason').value='';document.getElementById('review-author').value='';myVotes=[];usedVotes=0;allItems.forEach(x=>x.owned=false);allReviews.forEach(x=>x.owned=false);feedEpoch++;accountState=null;accountEpoch++;document.getElementById('consent-ack').checked=false;['account-modal','consent-modal','withdraw-modal','admin-modal','report-modal'].forEach(closePanel);}
+      currentUser=nextUser;
+      updateReviewGate();
+      if(currentUser){const epoch=accountEpoch;setTimeout(()=>refreshAccount(epoch),0);} setTimeout(loadItems,0);
       updateAuthUI();
       updateStarCounter();
       renderItems();
