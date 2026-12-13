@@ -4,233 +4,109 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>디지털 미쉐린 가이드</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #FAF9F6;
+      color: #1C1917;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      min-height: 100vh;
+      padding-bottom: 100px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(250, 249, 246, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #E7E5E4;
+      padding: 16px;
+    }
+    .container { max-width: 576px; margin: 0 auto; }
+    .header-inner { display: flex; justify-content: space-between; align-items: center; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #B45309; text-transform: uppercase; }
+    h1 { font-size: 20px; font-weight: 800; margin-top: 2px; }
+    .star-box { text-align: right; }
+    .star-label { font-size: 11px; color: #78716C; }
+    .star-count { font-size: 14px; font-weight: 700; color: #D97706; margin-top: 2px; }
+
+    nav { display: flex; gap: 8px; overflow-x: auto; padding: 16px 16px 8px; }
+    .cat-btn {
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid #E7E5E4; background: #FFFFFF; color: #44403C;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .cat-btn.active { background: #1C1917; color: #FFFFFF; border-color: #1C1917; }
+
+    main { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .empty-msg { text-align: center; color: #A8A29E; padding: 48px 0; font-size: 14px; }
+    .error-msg { text-align: center; color: #DC2626; padding: 40px 0; font-size: 14px; }
+
+    .card {
+      background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 16px;
+      padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      display: flex; justify-content: space-between; gap: 14px; align-items: center;
+    }
+    .card-body { flex: 1; }
+    .meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #F5F5F4; color: #57534E; }
+    .author { font-size: 12px; color: #A8A29E; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .card-title a { color: inherit; text-decoration: none; }
+    .card-title a:hover { text-decoration: underline; }
+    .card-reason { font-size: 14px; color: #57534E; line-height: 1.5; }
+
+    .vote-btn {
+      width: 56px; height: 56px; border-radius: 14px; border: 1px solid #E7E5E4;
+      background: #FAFAF9; color: #57534E; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: 0.15s; flex-shrink: 0;
+    }
+    .vote-btn:hover { border-color: #F59E0B; }
+    .vote-btn.voted { background: #FFFBEB; border-color: #FCD34D; color: #D97706; }
+    .vote-star { font-size: 18px; line-height: 1; }
+    .vote-num { font-size: 12px; font-weight: 700; margin-top: 4px; }
+
+    .fab-wrap { position: fixed; bottom: 20px; left: 0; right: 0; padding: 0 16px; display: flex; justify-content: center; z-index: 20; }
+    .fab {
+      width: 100%; max-width: 576px; background: #1C1917; color: #FFFFFF;
+      font-size: 15px; font-weight: 700; padding: 15px; border: none; border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15); cursor: pointer;
+    }
+    .fab:hover { background: #292524; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #FFFFFF; width: 100%; max-width: 440px; border-radius: 20px;
+      padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-head h2 { font-size: 18px; font-weight: 700; }
+    .close-btn { background: none; border: none; font-size: 24px; color: #A8A29E; cursor: pointer; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: #57534E; margin-bottom: 5px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #E7E5E4; border-radius: 12px;
+      font-size: 14px; font-family: inherit; outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #D97706; }
+    .submit-btn {
+      width: 100%; background: #D97706; color: #FFFFFF; font-size: 15px; font-weight: 700;
+      padding: 12px; border: none; border-radius: 12px; cursor: pointer; margin-top: 6px;
+    }
+    .submit-btn:hover { background: #B45309; }
+  </style>
 </head>
-<body class="bg-[#FAF9F6] text-stone-900 min-h-screen pb-24 font-sans">
+<body>
 
-  <!-- 상단 헤더 -->
-  <header class="sticky top-0 z-20 bg-[#FAF9F6]/90 backdrop-blur border-b border-stone-200 px-4 py-4">
-    <div class="max-w-xl mx-auto flex items-center justify-between">
+  <header>
+    <div class="container header-inner">
       <div>
-        <p class="text-[11px] font-semibold tracking-widest text-amber-700 uppercase">Digital Michelin Guide</p>
-        <h1 class="text-xl font-bold tracking-tight">디지털 미쉐린 가이드</h1>
+        <p class="eyebrow">Digital Michelin Guide</p>
+        <h1>디지털 미쉐린 가이드</h1>
       </div>
-      <div class="text-right">
-        <p class="text-[11px] text-stone-500">이번 달 남은 추천권</p>
-        <p id="remaining-stars" class="text-sm font-bold text-amber-600">★ ★ ★ (3/3)</p>
-      </div>
-    </div>
-  </header>
-
-  <!-- 카테고리 필터 -->
-  <nav class="max-w-xl mx-auto px-4 pt-4 pb-2 flex gap-2 overflow-x-auto">
-    <button onclick="filterCategory('전체')" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-stone-900 text-white whitespace-nowrap" data-cat="전체">전체</button>
-    <button onclick="filterCategory('유튜버')" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white border border-stone-200 text-stone-700 whitespace-nowrap" data-cat="유튜버">유튜버</button>
-    <button onclick="filterCategory('투자 네프콘')" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white border border-stone-200 text-stone-700 whitespace-nowrap" data-cat="투자 네프콘">투자 네프콘</button>
-    <button onclick="filterCategory('인스타 공구')" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white border border-stone-200 text-stone-700 whitespace-nowrap" data-cat="인스타 공구">인스타 공구</button>
-    <button onclick="filterCategory('게임')" class="cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white border border-stone-200 text-stone-700 whitespace-nowrap" data-cat="게임">게임</button>
-  </nav>
-
-  <!-- 추천 리스트 -->
-  <main id="list-container" class="max-w-xl mx-auto px-4 py-3 space-y-3">
-    <p class="text-center text-stone-400 py-12 text-sm">데이터를 불러오는 중입니다...</p>
-  </main>
-
-  <!-- 하단 원석 추천 버튼 -->
-  <div class="fixed bottom-5 inset-x-0 px-4 flex justify-center z-20">
-    <button onclick="openModal()" class="w-full max-w-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold py-3.5 rounded-2xl shadow-lg transition">
-      + 나만의 원석 추천하기
-    </button>
-  </div>
-
-  <!-- 추천 등록 모달 -->
-  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-30">
-    <div class="bg-white w-full max-w-md rounded-2xl p-6 space-y-4 shadow-xl">
-      <div class="flex justify-between items-center">
-        <h2 class="text-lg font-bold">새로운 원석 추천</h2>
-        <button onclick="closeModal()" class="text-stone-400 hover:text-stone-700 text-xl">&times;</button>
-      </div>
-      <form id="rec-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">카테고리</label>
-          <select id="category" required class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm">
-            <option value="유튜버">유튜버</option>
-            <option value="투자 네프콘">투자 네프콘</option>
-            <option value="인스타 공구">인스타 공구</option>
-            <option value="게임">게임</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">이름 (채널명, 게임명, 공구 제품명 등)</label>
-          <input id="title" type="text" required placeholder="예: 슈카월드, 발라트로 등" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">바로가기 링크 (선택)</label>
-          <input id="link_url" type="url" placeholder="https://..." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">한 줄 추천 이유</label>
-          <textarea id="reason" rows="3" required placeholder="시간이나 돈이 아깝지 않았던 이유를 적어주세요." class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-stone-600 mb-1">스카우터 닉네임 (선택)</label>
-          <input id="curator_name" type="text" placeholder="익명 스카우터" class="w-full border border-stone-200 rounded-xl px-3 py-2 text-sm" />
-        </div>
-        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl transition">
-          등록하기
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <script>
-    // ▼ 아래 두 줄에 메모장에 복사해 둔 값을 붙여넣으세요 ▼
-    const SUPABASE_URL = 'https://ddggahofigbmcksqbmho.supabase.co/rest/v1/';
-    const SUPABASE_KEY = 'sb_publishable_5VqOv9F77nGzXY8aOXBZ1A_ipoUQibG';
-
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    let allItems = [];
-    let currentCategory = '전체';
-
-    // 월 3회 추천권 관리 (브라우저 로컬 저장소 활용)
-    const monthKey = 'michelin_votes_' + new Date().toISOString().slice(0, 7);
-    function getVotedIds() {
-      return JSON.parse(localStorage.getItem(monthKey) || '[]');
-    }
-    function updateStarCounter() {
-      const used = getVotedIds().length;
-      const left = Math.max(0, 3 - used);
-      const starsStr = '★ '.repeat(left) + '☆ '.repeat(3 - left);
-      document.getElementById('remaining-stars').textContent = `${starsStr.trim()} (${left}/3)`;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-
-    async function loadItems() {
-      const { data, error } = await db
-        .from('recommendations')
-        .select('*')
-        .order('stars', { ascending: false })
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        document.getElementById('list-container').innerHTML =
-          `<p class="text-center text-red-500 py-10 text-sm">연결 오류: API 키와 URL을 다시 확인해 주세요.</p>`;
-        return;
-      }
-      allItems = data || [];
-      renderItems();
-    }
-
-    function renderItems() {
-      const container = document.getElementById('list-container');
-      const votedIds = getVotedIds();
-      const filtered = currentCategory === '전체'
-        ? allItems
-        : allItems.filter(item => item.category === currentCategory);
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-center text-stone-400 py-12 text-sm">아직 등록된 원석이 없습니다. 첫 번째로 추천해 보세요!</p>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(item => {
-        const isVoted = votedIds.includes(item.id);
-        return `
-          <article class="bg-white border border-stone-200 rounded-2xl p-4 shadow-sm flex justify-between gap-3">
-            <div class="space-y-1.5 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">${escapeHtml(item.category)}</span>
-                <span class="text-xs text-stone-400">by ${escapeHtml(item.curator_name || '익명 스카우터')}</span>
-              </div>
-              <h3 class="font-bold text-base text-stone-900">
-                ${item.link_url
-                  ? `<a href="${escapeHtml(item.link_url)}" target="_blank" class="hover:underline">${escapeHtml(item.title)} ↗</a>`
-                  : escapeHtml(item.title)}
-              </h3>
-              <p class="text-sm text-stone-600 leading-relaxed">${escapeHtml(item.reason)}</p>
-            </div>
-            <div class="flex flex-col items-center justify-center">
-              <button onclick="giveStar(${item.id}, ${item.stars})"
-                class="flex flex-col items-center justify-center w-14 h-14 rounded-xl border transition ${isVoted ? 'bg-amber-50 border-amber-300 text-amber-600' : 'bg-stone-50 border-stone-200 text-stone-600 hover:border-amber-400'}">
-                <span class="text-lg leading-none">${isVoted ? '★' : '☆'}</span>
-                <span class="text-xs font-bold mt-1">${item.stars}</span>
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    async function giveStar(id, currentStars) {
-      const votedIds = getVotedIds();
-      if (votedIds.includes(id)) {
-        alert('이미 이번 달에 추천한 원석입니다.');
-        return;
-      }
-      if (votedIds.length >= 3) {
-        alert('이번 달 추천권(3회)을 모두 사용했습니다!');
-        return;
-      }
-
-      const { error } = await db
-        .from('recommendations')
-        .update({ stars: currentStars + 1 })
-        .eq('id', id);
-
-      if (!error) {
-        votedIds.push(id);
-        localStorage.setItem(monthKey, JSON.stringify(votedIds));
-        updateStarCounter();
-        loadItems();
-      }
-    }
-
-    function filterCategory(cat) {
-      currentCategory = cat;
-      document.querySelectorAll('.cat-btn').forEach(btn => {
-        if (btn.dataset.cat === cat) {
-          btn.className = 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-stone-900 text-white whitespace-nowrap';
-        } else {
-          btn.className = 'cat-btn px-3.5 py-1.5 rounded-full text-sm font-medium bg-white border border-stone-200 text-stone-700 whitespace-nowrap';
-        }
-      });
-      renderItems();
-    }
-
-    function openModal() {
-      document.getElementById('modal').classList.remove('hidden');
-      document.getElementById('modal').classList.add('flex');
-    }
-    function closeModal() {
-      document.getElementById('modal').classList.add('hidden');
-      document.getElementById('modal').classList.remove('flex');
-    }
-
-    document.getElementById('rec-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const payload = {
-        category: document.getElementById('category').value,
-        title: document.getElementById('title').value.trim(),
-        link_url: document.getElementById('link_url').value.trim() || null,
-        reason: document.getElementById('reason').value.trim(),
-        curator_name: document.getElementById('curator_name').value.trim() || '익명 스카우터'
-      };
-      const { error } = await db.from('recommendations').insert([payload]);
-      if (error) {
-        alert('등록 중 오류가 발생했습니다.');
-        return;
-      }
-      e.target.reset();
-      closeModal();
-      loadItems();
-    });
-
-    updateStarCounter();
-    loadItems();
-  </script>
-</body>
-</html>
+      <div class="star-box">
+        <p class="star-label">이번 달 남은 추천권</p>
