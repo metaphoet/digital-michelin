@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "디지털 쓰리스타 | Digital Three Star",
+  "short_name": "디지털 쓰리스타",
+  "description": "매달 3개의 별로 가려내는 진짜 디지털 보물",
+  "lang": "ko-KR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F2F4F6",
+  "theme_color": "#F2F4F6",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

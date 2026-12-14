@@ -10,7 +10,13 @@
   <meta property="og:type" content="website" />
   <!-- 브라우저 아이콘 -->
   <link rel="icon" type="image/png" href="/favicon.png" />
-  <link rel="apple-touch-icon" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <!-- PWA 설치 설정 -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#F2F4F6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="디지털 쓰리스타" />
   <!-- 카카오톡 및 SNS 링크 미리보기 -->
   <meta property="og:site_name" content="Digital Three Star" />
   <meta property="og:url" content="https://digital-three-star.vercel.app/" />
@@ -371,6 +377,17 @@
     .account-action.danger {color:#C62828;background:#FFF0F0}
     .small-note {font-size:13px;line-height:1.6;color:#4E5968;margin:10px 0;overflow-wrap:anywhere}
     [hidden] { display: none !important; }
+    /* PWA 설치 안내 */
+    .pwa-wrap { padding: 10px 16px 0; }
+    .pwa-card { background: #FFFFFF; border: 1px solid #E5E8EB; border-radius: 16px; padding: 11px 12px; }
+    .pwa-row { display: flex; align-items: center; gap: 10px; }
+    .pwa-icon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+    .pwa-copy { flex: 1; min-width: 0; }
+    .pwa-copy strong { display: block; color: #191F28; font-size: 13px; font-weight: 800; }
+    .pwa-copy span { display: block; font-size: 11px; color: #6B7684; margin-top: 3px; line-height: 1.4; }
+    .pwa-button { border: 0; background: #191F28; color: #FFFFFF; padding: 9px 11px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .pwa-guide { border-top: 1px solid #E5E8EB; margin-top: 10px; padding-top: 10px; font-size: 12px; line-height: 1.65; color: #4E5968; overflow-wrap: anywhere; }
+    .pwa-guide a { color: #1765c1; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -387,6 +404,22 @@
       </div>
     </div>
   </header>
+
+  <!-- 홈 화면 설치 안내 (설치된 앱에서는 숨김) -->
+  <section id="dts-pwa-install" class="container pwa-wrap" aria-label="앱 설치" hidden>
+    <div class="pwa-card">
+      <div class="pwa-row">
+        <img class="pwa-icon" src="/icon-192.png" width="40" height="40" alt="" />
+        <div class="pwa-copy">
+          <strong>디지털 쓰리스타 앱 설치</strong>
+          <span>홈 화면에서 터치 한 번으로 접속하세요</span>
+        </div>
+        <button type="button" id="dts-pwa-button" class="pwa-button" aria-controls="dts-pwa-guide" aria-expanded="false">앱 설치</button>
+      </div>
+      <div id="dts-pwa-guide" class="pwa-guide" role="status" hidden></div>
+    </div>
+  </section>
+
 
   <!-- 이번 달 남은 별 상태 바 -->
   <div class="container star-banner-wrap">
@@ -1386,6 +1419,66 @@
 
     loadItems();
     try{if(sessionStorage.getItem('dts-withdrawal-complete')==='1'){sessionStorage.removeItem('dts-withdrawal-complete');showToast('회원탈퇴가 완료되었습니다.');}}catch{}
+  </script>
+  <!-- PWA 설치 로직: 기존 로그인/데이터 코드와 독립 -->
+  <script>
+    (() => {
+      'use strict';
+      const card = document.getElementById('dts-pwa-install');
+      const button = document.getElementById('dts-pwa-button');
+      const guide = document.getElementById('dts-pwa-guide');
+      const ua = navigator.userAgent || '';
+      const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const android = /Android/i.test(ua);
+      const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|Threads|NAVER\(inapp|Line\/|DaumApps|; wv\)/i.test(ua);
+      const standalone = window.matchMedia('(display-mode: standalone)');
+      const fullscreen = window.matchMedia('(display-mode: fullscreen)');
+      let deferredPrompt = null;
+      let installed = false;
+      const isInstalled = () => installed || standalone.matches || fullscreen.matches || navigator.standalone === true;
+      function hideGuide() { guide.hidden = true; button.setAttribute('aria-expanded', 'false'); }
+      function updateCard() { card.hidden = isInstalled(); if (card.hidden) hideGuide(); }
+      function instructions() {
+        if (inApp) return '현재 카카오톡이나 SNS 앱 내부 브라우저를 사용 중이라면, 메뉴(⋯)에서 기본 브라우저로 열기를 선택해 주세요. 갤럭시는 Chrome 또는 삼성 인터넷, 아이폰은 Safari에서 다시 접속한 후 앱을 설치할 수 있습니다. 메뉴가 없으면 사이트 주소를 복사해 브라우저에 붙여넣어 주세요.';
+        if (ios) return 'Safari에서 공유 버튼(□↑)을 누른 뒤 ‘홈 화면에 추가’를 선택하세요. ‘웹 앱으로 열기’ 옵션이 있다면 켜고 ‘추가’를 누르면 설치됩니다. 공유 메뉴에 없으면 동작 편집에서 찾아보세요.';
+        if (android) return 'Chrome 또는 삼성 인터넷의 메뉴(⋮ 또는 ☰)에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 설치 항목이 없다면 Chrome에서 다시 열어 주세요.';
+        return 'Chrome 또는 Edge의 주소창 설치 아이콘이나 브라우저 메뉴(⋮)의 앱 설치 메뉴를 이용하세요. 스마트폰에서도 홈 화면에 추가할 수 있습니다.';
+      }
+      function showGuide() { guide.textContent = instructions(); guide.hidden = false; button.setAttribute('aria-expanded','true'); }
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredPrompt = event;
+        updateCard();
+      });
+      window.addEventListener('appinstalled', () => {
+        installed = true;
+        deferredPrompt = null;
+        updateCard();
+      });
+      [standalone, fullscreen].forEach(m => {
+        if (m.addEventListener) m.addEventListener('change', updateCard);
+        else if (m.addListener) m.addListener(updateCard);
+      });
+      button.addEventListener('click', async () => {
+        if (isInstalled()) { updateCard(); return; }
+        if (!deferredPrompt || ios || inApp) { if (guide.hidden) showGuide(); else hideGuide(); return; }
+        const promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        button.disabled = true;
+        try {
+          await promptEvent.prompt();
+          const result = await promptEvent.userChoice;
+          if (result.outcome === 'accepted') { installed = true; updateCard(); }
+        } catch (_) { showGuide(); }
+        finally { button.disabled = false; }
+      });
+      updateCard();
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/service-worker.js', {scope: '/', updateViaCache: 'none'}).catch(err => console.warn('PWA registration:', err));
+        }, {once: true});
+      }
+    })();
   </script>
 </body>
 </html>
