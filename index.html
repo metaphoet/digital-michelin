@@ -193,12 +193,12 @@
     }
 
     /* 카테고리 탭 */
-    nav { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 8px; scrollbar-width: none; }
-    nav::-webkit-scrollbar { display: none; }
+    .category-nav { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; padding: 10px 16px 8px; }
     .cat-btn {
       padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
       border: 1px solid #E5E8EB; background: #FFFFFF; color: #4E5968;
       cursor: pointer; white-space: nowrap; transition: 0.15s;
+      flex: 0 0 auto; max-width: 100%;
     }
     .cat-btn.active { background: #191F28; color: #FFFFFF; border-color: #191F28; }
 
@@ -490,7 +490,7 @@
   </div>
 
   <!-- 카테고리 필터 -->
-  <nav class="container">
+  <nav class="container category-nav">
     <button onclick="filterCategory('전체')" class="cat-btn active" data-cat="전체">전체</button>
     <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">🎬 유튜버</button>
     <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">📈 투자 인플루언서</button>
