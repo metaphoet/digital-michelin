@@ -388,6 +388,18 @@
     .pwa-button { border: 0; background: #191F28; color: #FFFFFF; padding: 9px 11px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 800; white-space: nowrap; }
     .pwa-guide { border-top: 1px solid #E5E8EB; margin-top: 10px; padding-top: 10px; font-size: 12px; line-height: 1.65; color: #4E5968; overflow-wrap: anywhere; }
     .pwa-guide a { color: #1765c1; font-weight: 700; }
+
+    /* Digital Three Star public metrics */
+    .dts-metrics-wrap { padding: 10px 16px 0; }
+    .dts-metrics-card { background:#fff; border:1px solid #E5E8EB; border-radius:16px; padding:12px 6px 9px; }
+    .dts-metrics-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .dts-metric { text-align:center; min-width:0; padding:1px 3px; }
+    .dts-metric + .dts-metric { border-left:1px solid #E5E8EB; }
+    .dts-metric-label { display:block; font-size:11px; font-weight:700; color:#6B7684; }
+    .dts-metric-value { display:block; font-size:20px; font-weight:800; line-height:1.35; color:#191F28; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .dts-metric:last-child .dts-metric-value { color:#9A6915; }
+    .dts-metrics-note { margin-top:7px; text-align:center; font-size:10px; color:#6B7684; line-height:1.5; }
+    .dts-metrics-note a,.dts-metrics-note button { color:#4E5968; font-size:inherit; font-family:inherit; text-decoration:underline; background:none; border:0; cursor:pointer; padding:2px; }
   </style>
 </head>
 <body>
@@ -420,6 +432,19 @@
     </div>
   </section>
 
+
+
+  <!-- 공개 통계: 로그인하지 않은 방문자도 집계 -->
+  <section class="container dts-metrics-wrap" aria-label="서비스 이용 현황">
+    <div class="dts-metrics-card">
+      <div class="dts-metrics-grid" aria-live="polite">
+        <div class="dts-metric"><span class="dts-metric-label">오늘 방문자</span><strong class="dts-metric-value" id="dts-stat-today">—</strong></div>
+        <div class="dts-metric"><span class="dts-metric-label">총 방문자</span><strong class="dts-metric-value" id="dts-stat-total">—</strong></div>
+        <div class="dts-metric"><span class="dts-metric-label">가입자 수</span><strong class="dts-metric-value" id="dts-stat-members">—</strong></div>
+      </div>
+      <p class="dts-metrics-note"><span id="dts-stat-note">한국시간 기준 · 브라우저별 하루 1회</span> · <a href="/privacy.html#visit-metrics">집계 안내</a> · <button type="button" id="dts-stat-optout">집계 제외</button></p>
+    </div>
+  </section>
 
   <!-- 이번 달 남은 별 상태 바 -->
   <div class="container star-banner-wrap">
@@ -1478,6 +1503,78 @@
           navigator.serviceWorker.register('/service-worker.js', {scope: '/', updateViaCache: 'none'}).catch(err => console.warn('PWA registration:', err));
         }, {once: true});
       }
+    })();
+  </script>
+
+  <!-- 독립적인 공개 통계 로직: 인증 토큰 및 계정 정보 전송 없음 -->
+  <script>
+    (() => {
+      'use strict';
+      const TOKEN_KEY = 'dts_visit_daily_v1';
+      const OPT_KEY = 'dts_visit_optout_v1';
+      const fmt = new Intl.NumberFormat('ko-KR');
+      const note = document.getElementById('dts-stat-note');
+      const optButton = document.getElementById('dts-stat-optout');
+      let busy = false, lastCall = 0, lastDay = '', optOut = false;
+      try { optOut = localStorage.getItem(OPT_KEY) === '1'; } catch { optOut = true; }
+      const kstDay = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0,10);
+      function tokenFor(day) {
+        if (optOut) return null;
+        try {
+          if (localStorage.getItem(OPT_KEY) === '1') return null;
+          const saved = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null');
+          if (saved?.day === day && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saved.token)) return saved.token;
+          const token = crypto.randomUUID();
+          localStorage.setItem(TOKEN_KEY, JSON.stringify({day,token}));
+          return token;
+        } catch { return null; }
+      }
+      async function request(day, token) {
+        const headers = {'apikey': SUPABASE_KEY, 'Content-Type': 'application/json'};
+        if (SUPABASE_KEY.split('.').length === 3) headers.Authorization = 'Bearer ' + SUPABASE_KEY;
+        const response = await fetch(SUPABASE_URL + '/rest/v1/rpc/dts_public_metrics', {
+          method:'POST', headers, body:JSON.stringify({p_day:day,p_token:token}),
+          credentials:'omit', cache:'no-store'
+        });
+        if (!response.ok) throw new Error('metrics unavailable');
+        return response.json();
+      }
+      async function refresh(force = false) {
+        const day = kstDay();
+        if (busy || document.visibilityState === 'hidden') return;
+        if (!force && day === lastDay && Date.now() - lastCall < 300000) return;
+        busy = true;
+        try {
+          let result = await request(day, tokenFor(day));
+          // Handles midnight and incorrect device date without counting on the wrong day.
+          if (result.day !== day && /^\d{4}-\d{2}-\d{2}$/.test(result.day)) result = await request(result.day, tokenFor(result.day));
+          for (const field of ['today','total','members']) {
+            const value = Number(result[field]);
+            if (!Number.isSafeInteger(value) || value < 0) throw new Error('invalid metrics');
+            document.getElementById('dts-stat-' + field).textContent = fmt.format(value);
+          }
+          note.textContent = '한국시간 기준 · 브라우저별 하루 1회';
+          lastCall = Date.now(); lastDay = day;
+        } catch { note.textContent = '통계 갱신 중 · 잠시 후 다시 시도합니다'; }
+        finally { busy = false; }
+      }
+      function renderOpt() { optButton.textContent = optOut ? '집계 참여' : '집계 제외'; optButton.setAttribute('aria-pressed', String(optOut)); }
+      optButton.addEventListener('click', () => {
+        try {
+          const next = !optOut;
+          localStorage.setItem(OPT_KEY, next ? '1' : '0');
+          optOut = next;
+          // Retain the daily token to avoid counting twice if the visitor opts back in today.
+          renderOpt();
+          refresh(true);
+        } catch { note.textContent = '브라우저 저장소가 차단되어 방문 집계에서 제외됩니다'; }
+      });
+      renderOpt();
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+      window.addEventListener('pageshow', () => refresh());
+      window.addEventListener('online', () => refresh(true));
+      setInterval(() => refresh(), 60000);
+      refresh(true);
     })();
   </script>
 </body>
