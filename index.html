@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>디지털 쓰리스타 — 매달 3개의 별로 가려내는 진짜 디지털 보물</title>
-  <meta name="description" content="매달 3개의 별로 가려내는 진짜 디지털 보물. 유튜버, 투자 네프콘, 공구 셀러, 게임, 어플/앱 큐레이션 랭킹." />
+  <meta name="description" content="매달 3개의 별로 가려내는 진짜 디지털 보물. 유튜버, 투자 인플루언서, 인스타 공구 셀러, 게임, 어플/앱 큐레이션 랭킹." />
   <meta property="og:title" content="디지털 쓰리스타" />
   <meta property="og:description" content="매달 3개의 별로 가려내는 진짜 디지털 보물" />
   <meta property="og:type" content="website" />
@@ -91,6 +91,7 @@
       display: flex; justify-content: space-between; align-items: center;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
     }
+    .discovery-note {font-size:12px;line-height:1.5;color:#6B7684;text-align:center;margin:7px 0 0;}
     .star-banner-label { font-size: 13px; font-weight: 700; color: #4E5968; }
     .star-count { font-size: 14px; font-weight: 800; color: #F59E0B; letter-spacing: 0.04em; }
     .star-login-hint {
@@ -456,6 +457,8 @@
     </div>
   </div>
 
+  <div class="container"><p class="discovery-note">✨ 원석 등록은 별 차감 없이 하루 10개까지 · 별점은 매월 3개 <a href="/terms.html#discovery-policy" style="color:inherit">이용 안내</a></p></div>
+
   <!-- 실시간 원석 알림란 (최근 7일 급상승 + 신규 진입) -->
   <section id="alert-section" class="container alert-section">
     <div class="alert-card">
@@ -490,8 +493,8 @@
   <nav class="container">
     <button onclick="filterCategory('전체')" class="cat-btn active" data-cat="전체">전체</button>
     <button onclick="filterCategory('유튜버')" class="cat-btn" data-cat="유튜버">🎬 유튜버</button>
-    <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">📈 투자 네프콘</button>
-    <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">🛍️ 공구 셀러</button>
+    <button onclick="filterCategory('투자 네프콘')" class="cat-btn" data-cat="투자 네프콘">📈 투자 인플루언서</button>
+    <button onclick="filterCategory('공구 셀러')" class="cat-btn" data-cat="공구 셀러">🛍️ 인스타 공구 셀러</button>
     <button onclick="filterCategory('게임')" class="cat-btn" data-cat="게임">🎮 게임</button>
     <button onclick="filterCategory('어플/앱')" class="cat-btn" data-cat="어플/앱">📱 어플/앱</button>
   </nav>
@@ -546,8 +549,8 @@
           <label>카테고리</label>
           <select id="category" required onchange="updatePlaceholder()">
             <option value="유튜버">유튜버</option>
-            <option value="투자 네프콘">투자 네프콘</option>
-            <option value="공구 셀러">공구 셀러</option>
+            <option value="투자 네프콘">투자 인플루언서</option>
+            <option value="공구 셀러">인스타 공구 셀러</option>
             <option value="게임">게임</option>
             <option value="어플/앱">어플/앱</option>
           </select>
@@ -572,6 +575,7 @@
           <label>스카우터 닉네임 (선택)</label>
           <input id="curator_name" type="text" placeholder="익명 스카우터" />
         </div>
+        <p id="discovery-form-note" class="small-note">새로운 원석은 별 0개로 등록됩니다. 별은 차감되지 않으며, 하루 최대 10개까지 등록할 수 있습니다.</p>
         <button id="submit-btn" type="submit" class="submit-btn">등록하기</button>
       </form>
     </div>
@@ -767,8 +771,8 @@
 
     const CAT_META = {
       '유튜버': { icon: '🎬', cls: 'cat-유튜버' },
-      '투자 네프콘': { icon: '📈', cls: 'cat-투자네프콘' },
-      '공구 셀러': { icon: '🛍️', cls: 'cat-공구셀러' },
+      '투자 네프콘': { icon: '📈', cls: 'cat-투자네프콘', label: '투자 인플루언서' },
+      '공구 셀러': { icon: '🛍️', cls: 'cat-공구셀러', label: '인스타 공구 셀러' },
       '게임': { icon: '🎮', cls: 'cat-게임' },
       '어플/앱': { icon: '📱', cls: 'cat-어플앱' }
     };
@@ -789,9 +793,14 @@
       return `${days}일 전`;
     }
 
+    // Keep stored category identifiers unchanged for existing content and RPC validation.
+    function categoryLabel(cat) {
+      return CAT_META[cat]?.label || cat;
+    }
+
     function getCatBadgeHtml(cat) {
       const meta = CAT_META[cat] || { icon: '✨', cls: 'cat-default' };
-      return `<span class="badge ${meta.cls}">${meta.icon} ${escapeHtml(cat)}</span>`;
+      return `<span class="badge ${meta.cls}">${meta.icon} ${escapeHtml(categoryLabel(cat))}</span>`;
     }
 
     function showToast(msg) {
@@ -913,7 +922,7 @@
       const titleInput = document.getElementById('title');
       const placeholders = {
         '유튜버': '예: 채널명 (주제)',
-        '투자 네프콘': '예: 채널명 (미국주식, 반도체 등)',
+        '투자 네프콘': '예: 인플루언서명 또는 채널명 (미국주식, 반도체 등)',
         '공구 셀러': '예: @인스타계정명 (주방·살림, 뷰티 등)',
         '게임': '예: 게임명 (스팀, 모바일 등)',
         '어플/앱': '예: 앱 이름 (생산성, 가계부, AI 등)'
@@ -954,7 +963,7 @@
 
       const hasRealWeekly = risingList.length > 0;
       if (!hasRealWeekly) {
-        risingList = [...allItems]
+        risingList = allItems.filter(item => Number(item.stars) > 0)
           .sort((a, b) => b.stars - a.stars || new Date(b.created_at) - new Date(a.created_at))
           .slice(0, 3)
           .map(item => ({ ...item, weeklyGain: item.stars }));
@@ -968,13 +977,14 @@
       const topNew = newestList[0];
 
       summary.innerHTML = `
+        ${topRising ? `
         <div class="alert-row" onclick="openDetailModal(${topRising.id})">
           <div class="alert-row-left">
-            <span class="alert-tag tag-rising">🔥 최근 7일 급상승</span>
+            <span class="alert-tag tag-rising">${hasRealWeekly ? '🔥 최근 7일 급상승' : '⭐ 인기 원석'}</span>
             <span class="alert-item-title">${escapeHtml(topRising.title)}</span>
           </div>
           <span class="alert-meta meta-rising">${hasRealWeekly ? `최근 7일(한국 날짜) +${topRising.weeklyGain}★` : `★ ${topRising.stars}`}</span>
-        </div>
+        </div>` : ''}
         <div class="alert-row" onclick="openDetailModal(${topNew.id})">
           <div class="alert-row-left">
             <span class="alert-tag tag-new">🆕 신규 진입</span>
@@ -985,9 +995,9 @@
       `;
 
       expanded.innerHTML = `
-        <p class="alert-sub-head">🔥 최근 7일 급상승 TOP 3</p>
+        <p class="alert-sub-head">${hasRealWeekly ? '🔥 최근 7일 급상승 TOP 3' : '⭐ 인기 원석 TOP 3'}</p>
         <div class="alert-rows" style="margin-bottom: 12px;">
-          ${risingList.map((item, i) => `
+          ${risingList.length ? risingList.map((item, i) => `
             <div class="alert-row" onclick="openDetailModal(${item.id})">
               <div class="alert-row-left">
                 <span class="alert-tag tag-rising">${i + 1}위</span>
@@ -995,14 +1005,14 @@
               </div>
               <span class="alert-meta meta-rising">${hasRealWeekly ? `+${item.weeklyGain}★` : `★ ${item.stars}`}</span>
             </div>
-          `).join('')}
+          `).join('') : '<p class="empty-msg">아직 별점이 등록되지 않았습니다.</p>'}
         </div>
         <p class="alert-sub-head">🆕 신규 진입 TOP 3</p>
         <div class="alert-rows">
           ${newestList.map(item => `
             <div class="alert-row" onclick="openDetailModal(${item.id})">
               <div class="alert-row-left">
-                <span class="alert-tag tag-new">${escapeHtml(item.category)}</span>
+                <span class="alert-tag tag-new">${escapeHtml(categoryLabel(item.category))}</span>
                 <span class="alert-item-title">${escapeHtml(item.title)}</span>
               </div>
               <span class="alert-meta meta-new">${timeAgo(item.created_at)}</span>
@@ -1027,10 +1037,11 @@
         section.classList.remove('show');
         return;
       }
-      const top3 = [...allItems]
+      const top3 = allItems.filter(item => Number(item.stars) > 0)
         .sort((a, b) => b.stars - a.stars || new Date(b.created_at) - new Date(a.created_at))
         .slice(0, 3);
 
+      if (!top3.length) { section.classList.remove('show'); list.innerHTML=''; return; }
       const medals = ['🥇 1위', '🥈 2위', '🥉 3위'];
       list.innerHTML = top3.map((item, idx) => `
         <div class="hof-card rank-${idx + 1}" onclick="openDetailModal(${item.id})">
@@ -1084,7 +1095,7 @@
         const manageable = canManage(item);
         const extraReviews = allReviews.filter(r => r.recommendation_id === item.id).length;
         const totalReviews = 1 + extraReviews;
-        const showRank = currentSort === 'popular' && !searchQuery && idx < 3;
+        const showRank = currentSort === 'popular' && !searchQuery && idx < 3 && Number(item.stars) > 0;
 
         return `
           <article class="card">
@@ -1137,7 +1148,7 @@
       }
       dupList.innerHTML = matches.map(m => `
         <button type="button" class="dup-item-btn" onclick="jumpToDetail(${m.id})">
-          [${escapeHtml(m.category)}] ${escapeHtml(m.title)} (★ ${m.stars}) → 한 줄 평 남기기
+          [${escapeHtml(categoryLabel(m.category))}] ${escapeHtml(m.title)} (★ ${m.stars}) → 한 줄 평 남기기
         </button>
       `).join('');
       dupBox.classList.add('show');
@@ -1168,7 +1179,7 @@
       const meta = CAT_META[item.category] || { icon: '✨', cls: 'cat-default' };
       const badgeEl = document.getElementById('detail-badge');
       badgeEl.className = `badge ${meta.cls}`;
-      badgeEl.textContent = `${meta.icon} ${item.category}`;
+      badgeEl.textContent = `${meta.icon} ${categoryLabel(item.category)}`;
 
       document.getElementById('detail-title').textContent = item.title;
       const linkEl = document.getElementById('detail-link');
@@ -1270,6 +1281,7 @@
       document.getElementById('rec-form').reset();
       document.getElementById('dup-box').classList.remove('show');
       document.getElementById('modal-title').textContent = '새로운 원석 추천';
+      document.getElementById('discovery-form-note').hidden = false;
       document.getElementById('submit-btn').textContent = '등록하기';
       updatePlaceholder();
       document.getElementById('curator_name').value = '';
@@ -1284,6 +1296,7 @@
       editingId = id;
       document.getElementById('dup-box').classList.remove('show');
       document.getElementById('modal-title').textContent = '원석 정보 수정';
+      document.getElementById('discovery-form-note').hidden = true;
       document.getElementById('submit-btn').textContent = '수정 완료';
       document.getElementById('category').value = item.category;
       document.getElementById('title').value = item.title || '';
@@ -1375,10 +1388,17 @@
       renderItems();
     }
 
+    let discoverySubmitting = false;
     document.getElementById('rec-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if(!allowedAction())return;
       if(document.getElementById('link_url').value.trim()&&!safeLink(document.getElementById('link_url').value.trim())){showToast('http 또는 https 링크만 등록할 수 있습니다.');return;}
+      if(discoverySubmitting)return;
+      discoverySubmitting=true;
+      const submitButton=document.getElementById('submit-btn');
+      submitButton.disabled=true;
+      const submittingUser=currentUser.id;
+      try {
       const payload = {
         category: document.getElementById('category').value,
         title: document.getElementById('title').value.trim(),
@@ -1395,22 +1415,16 @@
         }
         showToast('수정이 완료되었습니다.');
       } else {
-        const votedIds = getMyVotedIds();
-        if (usedVotes >= 3) {
-          showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
-          return;
-        }
-
-        const left = Math.max(0, 3 - usedVotes);
         const ok = await showConfirm({
           icon: '✨',
           title: '새로운 원석을 발굴할까요?',
-          desc: `한 달에 딱 3개의 별만 줄 수 있습니다.\n발굴 시 별 1개가 차감됩니다. (${left}개 → ${left - 1}개)`,
+          desc: '별 차감 없이 별점 0개로 등록됩니다.\n별점은 원하는 원석에 따로 줄 수 있습니다. (하루 등록 최대 10개)',
           okText: '발굴하기'
         });
         if (!ok) return;
+        if (!allowedAction() || currentUser.id !== submittingUser) return;
 
-        const { error } = await db.rpc('create_recommendation_with_star', {
+        const { error } = await db.rpc('dts_create_recommendation', {
           p_category: payload.category,
           p_title: payload.title,
           p_link_url: payload.link_url,
@@ -1418,7 +1432,7 @@
           p_curator_name: payload.curator_name
         });
         if (error) {
-          if (error.message.includes('LIMIT_REACHED')) showToast('이번 달 추천권(3회)을 모두 사용했습니다!');
+          if (error.message.includes('DISCOVERY_DAILY_LIMIT')) showToast('오늘 원석 등록 한도(10개)를 모두 사용했습니다. 내일 다시 등록해 주세요.');
           else showToast('등록 오류: ' + error.message);
           return;
         }
@@ -1428,6 +1442,12 @@
       e.target.reset();
       closeModal();
       loadItems();
+      } catch(err) {
+        showToast('등록 또는 수정에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        discoverySubmitting=false;
+        submitButton.disabled=false;
+      }
     });
 
     db.auth.onAuthStateChange((event, session) => {
